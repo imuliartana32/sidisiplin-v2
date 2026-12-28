@@ -1185,3 +1185,9 @@ body.light-theme .best-class-card *,
 body.light-theme .trophy-card * {
   color: #1e1b4b !important;
 }
+/* Hilangkan kotak "Cari cepat" beserta seluruh baris duplikatnya di semua tab Rekap */
+input[placeholder*="Cari cepat di tabel ini"],
+div:has(> input[placeholder*="Cari cepat di tabel ini"]),
+div:has(> * > input[placeholder*="Cari cepat di tabel ini"]) {
+  display: none !important;
+}
