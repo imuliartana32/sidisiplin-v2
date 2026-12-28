@@ -1064,6 +1064,7 @@
       { id: 'whatsapp', label: 'WhatsApp Ortu', icon: '💬', perm: 'WA_SEND' },
       { id: 'agenda', label: 'Agenda', icon: '📅', perm: 'DASHBOARD_VIEW' },
       { id: 'master', label: 'Data Siswa', icon: '🗂️', perm: 'STUDENTS_MANAGE' },
+      { id: 'kartu-qr', label: 'Cetak Kartu QR', icon: '🪪', perm: 'STUDENTS_MANAGE', href: 'kartu.html' },
       { id: 'master-vio', label: 'Master Pelanggaran', icon: '🛠️', perm: 'USERS_MANAGE' },
       { id: 'admin', label: 'Admin & Backup', icon: '⚙️', perm: 'USERS_MANAGE' }
     ];
@@ -1077,7 +1078,13 @@
         btn.type = 'button';
         btn.className = 'nav-link' + (item.active ? ' active' : '');
         btn.innerHTML = '<span>' + item.icon + '</span><span>' + item.label + '</span>';
-        btn.onclick = function() { switchView(item.id, item.label, btn); };
+        btn.onclick = function() {
+          if (item.href) {
+            window.location.href = item.href;
+            return;
+          }
+          switchView(item.id, item.label, btn);
+        };
         li.appendChild(btn);
         ul.appendChild(li);
       }
