@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cetak Kartu Pelajar QR (Bolak-Balik) — SIDISIPLIN SPENTAP</title>
+  <title>Cetak Kartu Pelajar 2 QR — SIDISIPLIN SPENTAP</title>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
     body { margin: 0; padding: 20px; background: #0f0a1e; color: #f8f5ff; }
@@ -58,7 +58,7 @@
     .qr-box img { width: 2.3cm; height: 2.3cm; border: 1px solid #cbd5e1; border-radius: 4px; padding: 2px; }
     .qr-box div { font-size: 7.5px; color: #475569; margin-top: 2px; }
 
-    /* Gaya khusus Sisi Belakang (QR Disiplin & Tata Tertib) */
+    /* Gaya khusus Sisi Belakang (QR Portal Ortu) */
     .card-back .back-body {
       display: flex; align-items: center; gap: 10px; flex: 1; padding: 6px 0;
     }
@@ -67,9 +67,6 @@
     }
     .card-back .rules strong { color: #1e1b4b; display: block; margin-bottom: 3px; font-size: 9.5px; }
     .card-back .rules ol { margin: 0; padding-left: 14px; }
-    .card-back .student-tag {
-      font-size: 8.5px; font-weight: bold; color: #1e1b4b; text-align: right;
-    }
 
     .card-footer {
       font-size: 8px; text-align: center; color: #64748b;
@@ -89,9 +86,9 @@
 </head>
 <body>
   <div class="toolbar">
-    <h2>Cetak Kartu Pelajar QR</h2>
-    <button id="btnFront" class="btn-mode active" onclick="setMode('front')">1. Sisi Depan</button>
-    <button id="btnBack" class="btn-mode" onclick="setMode('back')">2. Sisi Belakang (QR)</button>
+    <h2>Cetak Kartu Pelajar (2 QR)</h2>
+    <button id="btnFront" class="btn-mode active" onclick="setMode('front')">1. Depan (QR Presensi)</button>
+    <button id="btnBack" class="btn-mode" onclick="setMode('back')">2. Belakang (QR Ortu)</button>
     <select id="filterKelas" onchange="renderCards()">
       <option value="ALL">Semua Kelas</option>
     </select>
@@ -146,31 +143,39 @@
     function renderCards() {
       const filter = document.getElementById('filterKelas').value;
       const list = filter === 'ALL' ? allStudents : allStudents.filter(s => s.kelas === filter);
-      const labelMode = currentMode === 'front' ? 'Sisi Depan (Identitas)' : 'Sisi Belakang (QR Disiplin — otomatis dicerminkan per baris untuk cetak bolak-balik)';
+      const labelMode = currentMode === 'front'
+        ? 'Sisi Depan (Identitas + QR Presensi NIS)'
+        : 'Sisi Belakang (QR Portal Orang Tua — otomatis dicerminkan per baris untuk cetak bolak-balik)';
       document.getElementById('status').textContent = `Menampilkan ${list.length} kartu • ${labelMode}.`;
 
       const grid = document.getElementById('cardGrid');
 
       if (currentMode === 'front') {
-        grid.innerHTML = list.map(s => `
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <strong>KARTU PELAJAR</strong>
-                <span>SMP Negeri Satu Atap 3 Sukasada</span>
+        grid.innerHTML = list.map(s => {
+          const qrPresensiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(s.nis)}`;
+          return `
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <strong>KARTU PELAJAR</strong>
+                  <span>SMP Negeri Satu Atap 3 Sukasada</span>
+                </div>
               </div>
-            </div>
-            <div class="card-body">
-              <div class="info">
-                <div class="nama">${s.nama}</div>
-                <div>NIS &nbsp;&nbsp;: <b>${s.nis}</b></div>
-                <div>NISN : ${s.nisn || '-'}</div>
-                <div>Kelas : <b>${s.kelas}</b></div>
+              <div class="card-body">
+                <div class="info">
+                  <div class="nama">${s.nama}</div>
+                  <div>NIS &nbsp;&nbsp;: <b>${s.nis}</b></div>
+                  <div>NISN : ${s.nisn || '-'}</div>
+                  <div>Kelas : <b>${s.kelas}</b></div>
+                </div>
+                <div class="qr-box">
+                  <img src="${qrPresensiUrl}" alt="QR Presensi ${s.nis}">
+                  <div><b>QR PRESENSI</b></div>
+                </div>
               </div>
-            </div>
-            <div class="card-footer">SIDISIPLIN SPENTAP • Identitas Resmi Siswa</div>
-          </div>
-        `).join('');
+              <div class="card-footer">SIDISIPLIN SPENTAP • Identitas Resmi Siswa</div>
+            </div>`;
+        }).join('');
       } else {
         // Balik urutan tiap baris 2 kolom agar pas saat cetak bolak-balik
         const mirrored = [];
@@ -183,26 +188,26 @@
 
         grid.innerHTML = mirrored.map(s => {
           if (!s) return `<div class="placeholder"></div>`;
-          const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(PORTAL_BASE + s.nis)}`;
+          const qrOrtuUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(PORTAL_BASE + s.nis)}`;
           return `
             <div class="card card-back">
               <div class="card-header">
                 <div>
                   <strong>MONITORING PRESENSI & DISIPLIN</strong>
-                  <span>Scan QR untuk orang tua / wali murid</span>
+                  <span>Scan QR khusus orang tua / wali murid</span>
                 </div>
               </div>
               <div class="back-body">
                 <div class="rules">
-                  <strong>Petunjuk Scan:</strong>
+                  <strong>Petunjuk Scan Ortu:</strong>
                   <ol>
-                    <li>Arahkan kamera HP / scanner ke QR Code.</li>
+                    <li>Arahkan kamera HP ke QR Code.</li>
                     <li>Klik tautan yang muncul.</li>
                     <li>Rekap presensi & pelanggaran terbuka otomatis tanpa password.</li>
                   </ol>
                 </div>
                 <div class="qr-box">
-                  <img src="${qrUrl}" alt="QR ${s.nis}">
+                  <img src="${qrOrtuUrl}" alt="QR Ortu ${s.nis}">
                   <div><b>${s.nis}</b> • ${s.kelas}</div>
                 </div>
               </div>
