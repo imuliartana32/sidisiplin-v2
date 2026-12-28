@@ -32,45 +32,122 @@
     .card {
       width: 8.6cm;
       height: 5.4cm;
-      background: #ffffff;
+      background: #faf9ff;
       color: #1e1b4b;
-      border: 1.5px solid #312e81;
+      border: 1.5px solid #24193f;
       border-radius: 10px;
-      padding: 10px 12px;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       page-break-inside: avoid;
       break-inside: avoid;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
-    .card-header {
-      display: flex; align-items: center; gap: 8px;
-      border-bottom: 2px solid #f5c542; padding-bottom: 5px;
-    }
-    .card-header strong { font-size: 11px; color: #1e1b4b; display: block; }
-    .card-header span { font-size: 9px; color: #475569; }
-    .card-body {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 1; padding-top: 6px;
-    }
-    .info { flex: 1; font-size: 10px; line-height: 1.45; }
-    .info .nama { font-size: 12px; font-weight: bold; color: #0f172a; margin-bottom: 4px; }
-    .qr-box { text-align: center; }
-    .qr-box img { width: 2.3cm; height: 2.3cm; border: 1px solid #cbd5e1; border-radius: 4px; padding: 2px; }
-    .qr-box div { font-size: 7.5px; color: #475569; margin-top: 2px; }
 
-    /* Gaya khusus Sisi Belakang (QR Portal Ortu) */
+    /* Header Tema Ungu Tua & Emas */
+    .card-header {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+      color: #ffffff;
+      border-bottom: 2.5px solid #f5c542;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .header-logo {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      background: rgba(255,255,255,0.12);
+      border-radius: 50%;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .header-title {
+      flex: 1;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .header-title strong {
+      font-size: 10.5px;
+      color: #f5c542;
+      display: block;
+      letter-spacing: 0.3px;
+    }
+    .header-title span {
+      font-size: 8px;
+      color: #e2e8f0;
+    }
+
+    /* Body Sisi Depan */
+    .card-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex: 1;
+      padding: 6px 12px;
+    }
+    .info { flex: 1; font-size: 9.8px; line-height: 1.48; color: #1e293b; }
+    .info .nama {
+      font-size: 11.5px;
+      font-weight: bold;
+      color: #1e1b4b;
+      margin-bottom: 4px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 2px;
+    }
+    .qr-box { text-align: center; }
+    .qr-box img {
+      width: 2.2cm;
+      height: 2.2cm;
+      background: #ffffff;
+      border: 1.5px solid #1e1b4b;
+      border-radius: 6px;
+      padding: 2px;
+    }
+    .qr-box div {
+      font-size: 7.5px;
+      color: #1e1b4b;
+      font-weight: bold;
+      margin-top: 2px;
+    }
+
+    /* Body Sisi Belakang */
     .card-back .back-body {
-      display: flex; align-items: center; gap: 10px; flex: 1; padding: 6px 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      padding: 6px 12px;
     }
     .card-back .rules {
-      flex: 1; font-size: 8.5px; line-height: 1.38; color: #334155;
+      flex: 1;
+      font-size: 8.5px;
+      line-height: 1.4;
+      color: #334155;
     }
-    .card-back .rules strong { color: #1e1b4b; display: block; margin-bottom: 3px; font-size: 9.5px; }
+    .card-back .rules strong {
+      color: #1e1b4b;
+      display: block;
+      margin-bottom: 3px;
+      font-size: 9.5px;
+    }
     .card-back .rules ol { margin: 0; padding-left: 14px; }
 
+    /* Footer Tema Ungu Tua & Emas */
     .card-footer {
-      font-size: 8px; text-align: center; color: #64748b;
-      border-top: 1px dashed #cbd5e1; padding-top: 3px;
+      background: #1e1b4b;
+      color: #f5c542;
+      font-size: 7.8px;
+      font-weight: 500;
+      text-align: center;
+      border-top: 1.5px solid #f5c542;
+      padding: 3.5px 8px;
+      letter-spacing: 0.2px;
     }
     .placeholder {
       width: 8.6cm; height: 5.4cm; border: 1px dashed transparent;
@@ -86,7 +163,7 @@
 </head>
 <body>
   <div class="toolbar">
-    <h2>Cetak Kartu Pelajar (2 QR)</h2>
+    <h2>Cetak Kartu Pelajar (Tema Ungu-Emas)</h2>
     <button id="btnFront" class="btn-mode active" onclick="setMode('front')">1. Depan (QR Presensi)</button>
     <button id="btnBack" class="btn-mode" onclick="setMode('back')">2. Belakang (QR Ortu)</button>
     <select id="filterKelas" onchange="renderCards()">
@@ -101,6 +178,11 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbyC_8Gz7VC3-ZiYsazwtsNlMAkIQqDsCSFZCQOUsXurkwM5g7rgJF2nh0DrWpcnhnvJ/exec";
     const PORTAL_BASE = "https://imuliartana32.github.io/sidisiplin-v2/portal.html?nis=";
+
+    // Ganti nama file di bawah ini jika nama file logo di GitHub berbeda
+    const LOGO_SEKOLAH = "logo-sekolah.png";
+    const LOGO_APP = "logo-app.png";
+
     let allStudents = [];
     let currentMode = 'front';
 
@@ -156,10 +238,12 @@
           return `
             <div class="card">
               <div class="card-header">
-                <div>
+                <img class="header-logo" src="${LOGO_SEKOLAH}" alt="Logo Sekolah" onerror="this.style.visibility='hidden'">
+                <div class="header-title">
                   <strong>KARTU PELAJAR</strong>
                   <span>SMP Negeri Satu Atap 3 Sukasada</span>
                 </div>
+                <img class="header-logo" src="${LOGO_APP}" alt="Logo App" onerror="this.style.visibility='hidden'">
               </div>
               <div class="card-body">
                 <div class="info">
@@ -170,14 +254,13 @@
                 </div>
                 <div class="qr-box">
                   <img src="${qrPresensiUrl}" alt="QR Presensi ${s.nis}">
-                  <div><b>QR PRESENSI</b></div>
+                  <div>QR PRESENSI</div>
                 </div>
               </div>
               <div class="card-footer">SIDISIPLIN SPENTAP • Identitas Resmi Siswa</div>
             </div>`;
         }).join('');
       } else {
-        // Balik urutan tiap baris 2 kolom agar pas saat cetak bolak-balik
         const mirrored = [];
         for (let i = 0; i < list.length; i += 2) {
           const left = list[i];
@@ -192,10 +275,12 @@
           return `
             <div class="card card-back">
               <div class="card-header">
-                <div>
+                <img class="header-logo" src="${LOGO_SEKOLAH}" alt="Logo Sekolah" onerror="this.style.visibility='hidden'">
+                <div class="header-title">
                   <strong>MONITORING PRESENSI & DISIPLIN</strong>
                   <span>Scan QR khusus orang tua / wali murid</span>
                 </div>
+                <img class="header-logo" src="${LOGO_APP}" alt="Logo App" onerror="this.style.visibility='hidden'">
               </div>
               <div class="back-body">
                 <div class="rules">
@@ -208,7 +293,7 @@
                 </div>
                 <div class="qr-box">
                   <img src="${qrOrtuUrl}" alt="QR Ortu ${s.nis}">
-                  <div><b>${s.nis}</b> • ${s.kelas}</div>
+                  <div>${s.nis} • ${s.kelas}</div>
                 </div>
               </div>
               <div class="card-footer">${s.nama} • SIDISIPLIN SPENTAP</div>
