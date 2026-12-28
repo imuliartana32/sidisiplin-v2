@@ -1081,12 +1081,12 @@ button {
   display: none;
 }
 
-/* 2. Buat topbar transparan & hemat ruang vertikal */
-.topbar, header.top-header {
+/* 2. Topbar transparan + geser seluruh isinya ke kanan agar tidak tertutup tombol ☰ */
+.topbar, header.top-header, header {
   background: transparent !important;
   border-bottom: none !important;
   box-shadow: none !important;
-  padding: 12px 20px 4px 20px !important;
+  padding: 12px 20px 4px 68px !important;
   min-height: auto !important;
 }
 
@@ -1113,10 +1113,4 @@ button {
 /* 5. Beri ruang atas konten agar tidak tertutup tombol mengambang */
 .main-content, .content-area {
   padding-top: 16px !important;
-}
-
-/* 6. Geser judul halaman ke kanan agar tidak tertutup tombol ☰ */
-.topbar h1, .topbar h2, .topbar .page-title,
-header.top-header h1, header.top-header h2, header.top-header .page-title {
-  margin-left: 56px !important;
 }
