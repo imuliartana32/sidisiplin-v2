@@ -1114,3 +1114,52 @@ button {
 .main-content, .content-area {
   padding-top: 16px !important;
 }
+
+/* === PENYEMPURNAAN MASKOT, MUSIK & RESPONSIF HP === */
+
+/* 1. Perkecil & rapikan posisi maskot siswa agar tidak menutupi judul/tombol grafik */
+.mascot, .character, .student-mascot,
+img[src*="maskot"], img[src*="mascot"], img[src*="siswa"] {
+  transform: scale(0.82) !important;
+  transform-origin: bottom center !important;
+  pointer-events: none !important; /* Supaya tombol di belakangnya tetap bisa diklik */
+  z-index: 5 !important;
+}
+
+/* 2. Beri jarak & efek hover elegan pada tombol Musik Off di pojok kanan bawah */
+#musicBtn, #btnMusic, .music-toggle, .btn-music {
+  bottom: 16px !important;
+  right: 16px !important;
+  opacity: 0.85 !important;
+  transition: opacity 0.2s ease, transform 0.2s ease !important;
+  z-index: 1002 !important;
+}
+#musicBtn:hover, #btnMusic:hover, .music-toggle:hover, .btn-music:hover {
+  opacity: 1 !important;
+  transform: scale(1.05) !important;
+}
+
+/* 3. Beri ruang napas bawah pada kartu grafik agar label tidak mepet tepi bawah */
+.chart-card, .chart-container, .pie-chart-container {
+  padding-bottom: 20px !important;
+  overflow: visible !important;
+}
+
+/* 4. Tampilan Layar HP (Mobile): tombol kanan atas otomatis ringkas agar tidak tabrakan */
+@media (max-width: 768px) {
+  .topbar-actions, .header-actions {
+    top: 12px !important;
+    right: 12px !important;
+    gap: 5px !important;
+  }
+  .topbar-actions button, .header-actions button,
+  .topbar-actions .btn, .header-actions .btn {
+    padding: 5px 8px !important;
+    font-size: 11px !important;
+  }
+  /* Sembunyikan maskot di layar HP supaya tidak memenuhi area baca */
+  .mascot, .character, .student-mascot,
+  img[src*="maskot"], img[src*="mascot"], img[src*="siswa"] {
+    display: none !important;
+  }
+}
