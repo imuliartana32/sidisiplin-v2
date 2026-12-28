@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Siswa & Orang Tua — SIDISIPLIN SPENTAP</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 20%, #1e1b4b 0%, #0d091e 100%);
+      color: #f8fafc;
+      padding: 20px 14px 40px;
+    }
+    .container { max-width: 860px; margin: 0 auto; }
+
+    .card {
+      background: rgba(30, 27, 75, 0.62);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 18px;
+    }
+
+    /* LOGIN BOX */
+    .login-box { max-width: 430px; margin: 40px auto; text-align: center; border-color: rgba(245, 158, 11, 0.45); }
+    .login-logos { display: flex; justify-content: center; align-items: center; gap: 18px; margin-bottom: 14px; }
+    .login-logos img { width: 58px; height: 58px; object-fit: contain; }
+    .login-title { font-size: 1.25rem; font-weight: 800; color: #fbbf24; margin-bottom: 4px; }
+    .login-sub { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 20px; }
+    .field { text-align: left; margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; color: #e2e8f0; margin-bottom: 6px; }
+    .field input {
+      width: 100%; padding: 11px 14px; border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.7); color: #fff; font-size: 0.95rem;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 18px; border-radius: 10px; border: none; cursor: pointer;
+      font-weight: 700; font-size: 0.9rem; text-decoration: none; transition: 0.2s;
+    }
+    .btn-primary { width: 100%; background: linear-gradient(135deg, #6366f1, #7c3aed); color: #fff; }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-gold { background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fde68a; }
+    .btn-outline { background: transparent; border: 1px solid rgba(148,163,184,0.4); color: #e2e8f0; }
+    .err-msg { margin-top: 12px; font-size: 0.84rem; color: #fca5a5; display: none; }
+
+    /* ACTION BAR */
+    .action-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    select.periode-select {
+      padding: 8px 12px; border-radius: 8px; background: rgba(15, 23, 42, 0.85);
+      color: #fff; border: 1px solid rgba(245, 158, 11, 0.45); font-size: 0.85rem;
+    }
+
+    /* KOP SURAT */
+    .kop {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding-bottom: 14px; margin-bottom: 16px;
+      border-bottom: 3px double rgba(245, 158, 11, 0.7);
+      text-align: center;
+    }
+    .kop img { width: 72px; height: 72px; object-fit: contain; flex-shrink: 0; }
+    .kop-text { flex: 1; line-height: 1.35; }
+    .kop-text .dinas { font-size: 0.88rem; font-weight: 600; color: #e2e8f0; }
+    .kop-text .sekolah { font-size: 1.18rem; font-weight: 800; color: #fbbf24; letter-spacing: 0.4px; }
+    .kop-text .layanan { font-size: 0.92rem; font-weight: 700; color: #c4b5fd; }
+    .kop-text .alamat { font-size: 0.74rem; color: #cbd5e1; margin-top: 2px; }
+
+    .doc-meta { display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 0.76rem; color: #94a3b8; margin-bottom: 16px; }
+
+    /* IDENTITAS & PREDIKAT */
+    .identitas-grid { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; margin-bottom: 16px; }
+    .id-table td { padding: 3px 10px 3px 0; font-size: 0.88rem; }
+    .badge { padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; display: inline-block; }
+    .badge-green { background: rgba(16,185,129,0.2); border: 1px solid #10b981; color: #6ee7b7; }
+    .badge-yellow { background: rgba(245,158,11,0.2); border: 1px solid #f59e0b; color: #fde68a; }
+    .badge-red { background: rgba(239,68,68,0.2); border: 1px solid #ef4444; color: #fca5a5; }
+
+    /* STAT BOX */
+    .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 18px; }
+    .stat-box { background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 12px; padding: 12px 8px; text-align: center; }
+    .stat-box .num { font-size: 1.5rem; font-weight: 800; color: #fbbf24; }
+    .stat-box .lbl { font-size: 0.75rem; color: #cbd5e1; margin-top: 2px; }
+
+    /* TABLES */
+    h3.sec-title { font-size: 0.96rem; color: #fbbf24; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid rgba(148,163,184,0.25); }
+    table.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-bottom: 10px; }
+    table.data-tbl th, table.data-tbl td { border: 1px solid rgba(148,163,184,0.25); padding: 8px 10px; text-align: left; }
+    table.data-tbl th { background: rgba(139, 92, 246, 0.22); color: #f8fafc; }
+    .apresiasi-box {
+      padding: 14px; border-radius: 12px; text-align: center; font-size: 0.88rem;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45); color: #a7f3d0;
+    }
+
+    /* KONTAK WA */
+    .wa-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    .wa-btn {
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 12px 10px; border-radius: 12px; text-decoration: none;
+      background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.5); color: #ecfdf5;
+    }
+    .wa-btn strong { font-size: 0.85rem; color: #6ee7b7; }
+    .wa-btn span { font-size: 0.74rem; color: #cbd5e1; margin-top: 2px; }
+
+    /* TANDA TANGAN & QR */
+    .ttd-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 26px; text-align: center; font-size: 0.85rem; }
+    .ttd-box .img-slot { height: 70px; display: flex; align-items: center; justify-content: center; margin: 6px 0; }
+    .ttd-box img { max-height: 68px; max-width: 170px; object-fit: contain; }
+    .ttd-name { font-weight: 700; text-decoration: underline; }
+    .qr-footer { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding-top: 12px; border-top: 1px dashed rgba(148,163,184,0.3); font-size: 0.74rem; color: #94a3b8; }
+    .qr-footer img { width: 64px; height: 64px; background: #fff; padding: 3px; border-radius: 6px; }
+
+    @media (max-width: 640px) {
+      .stats-grid { grid-template-columns: repeat(3, 1fr); }
+      .wa-grid { grid-template-columns: 1fr; }
+      .identitas-grid { grid-template-columns: 1fr; }
+      .kop img { width: 52px; height: 52px; }
+      .kop-text .sekolah { font-size: 0.96rem; }
+      .ttd-wrap { grid-template-columns: 1fr; gap: 26px; }
+    }
+
+    /* FORMAT CETAK A4 BERSIH */
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0; }
+      .no-print { display: none !important; }
+      .card { background: #fff !important; border: none !important; box-shadow: none !important; color: #000 !important; padding: 0 !important; }
+      .kop { border-bottom-color: #000 !important; }
+      .kop-text .dinas, .kop-text .sekolah, .kop-text .layanan, .kop-text .alamat { color: #000 !important; }
+      .stat-box { background: #f8fafc !important; border: 1px solid #000 !important; }
+      .stat-box .num, .stat-box .lbl, h3.sec-title, .doc-meta, .qr-footer { color: #000 !important; }
+      table.data-tbl th, table.data-tbl td { border: 1px solid #000 !important; color: #000 !important; background: #fff !important; }
+      .apresiasi-box { border: 1px solid #000 !important; color: #000 !important; background: #fff !important; }
+      .badge { border: 1px solid #000 !important; color: #000 !important; background: #fff !important; }
+      .wa-btn { border: 1px solid #000 !important; background: #fff !important; color: #000 !important; }
+      .wa-btn strong, .wa-btn span { color: #000 !important; }
+    }
+    /* === ANIMASI & EFEK ESTETIK PORTAL === */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes floatLogo {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-6px); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 18px rgba(139, 92, 246, 0.25); }
+  50%      { box-shadow: 0 0 28px rgba(245, 158, 11, 0.35); }
+}
+
+/* Kartu login & laporan muncul mulus */
+.login-card, .report-card, #loginSection, #reportSection {
+  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Logo melayang lembut */
+#loginLogoSekolah, #loginLogoApp, .login-logos img {
+  animation: floatLogo 3.6s ease-in-out infinite;
+  transition: transform 0.3s ease, filter 0.3s ease;
+}
+#loginLogoApp { animation-delay: 0.4s; }
+#loginLogoSekolah:hover, #loginLogoApp:hover {
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.6));
+}
+
+/* Semua tombol (Login, Cetak PDF, WA, dll) */
+button, .btn, a[href*="wa.me"], #backHomeLink {
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  cursor: pointer;
+}
+
+button:hover, .btn:hover, a[href*="wa.me"]:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+  box-shadow: 0 8px 22px rgba(139, 92, 246, 0.4);
+}
+
+button:active, .btn:active, a[href*="wa.me"]:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* Efek fokus input NIS & NISN */
+input {
+  transition: all 0.25s ease !important;
+}
+input:focus {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25) !important;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+/* Efek hover ringan pada link kembali */
+#backHomeLink:hover {
+  color: #fde68a !important;
+  letter-spacing: 0.3px;
+}
+
+/* Jangan tampilkan animasi saat cetak PDF / Print */
+@media print {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    box-shadow: none !important;
+  }
+}
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- FORM LOGIN -->
+    <div id="loginView" class="card login-box">
+      <div class="login-logos">
+        <img id="loginLogoSekolah" src="" alt="Logo Sekolah" style="display:none;">
+        <img id="loginLogoApp" src="" alt="Logo Aplikasi" style="display:none;">
+      </div>
+      <div class="login-title">Portal Siswa & Orang Tua</div>
+      <div class="login-sub">SIDISIPLIN SPENTAP — SMPN Satu Atap 3 Sukasada</div>
+
+      <div class="field">
+        <label for="inpNis">Username (NIS)</label>
+        <input type="text" id="inpNis" placeholder="Masukkan NIS siswa">
+      </div>
+      <div class="field">
+        <label for="inpNisn">Password (NISN)</label>
+        <input type="password" id="inpNisn" placeholder="Masukkan NISN siswa">
+      </div>
+      <button class="btn btn-primary" onclick="doLogin()">🔍 Lihat Rekap Disiplin</button>
+      <div id="errBox" class="err-msg"></div>
+
+      <div style="margin-top:16px;">
+      <a id="backHomeLink" href="#" target="_top" style="font-size:0.82rem; color:#c4b5fd; text-decoration:none;">← Kembali ke Halaman Utama</a>
+      </div>
+    </div>
+
+    <!-- HASIL LAPORAN -->
+    <div id="reportView" style="display:none;">
+      <div class="action-bar no-print">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label for="selPeriode" style="font-size:0.82rem; color:#cbd5e1;">Periode:</label>
+          <select id="selPeriode" class="periode-select" onchange="reloadReport()">
+            <option value="bulan">Bulan Ini</option>
+            <option value="semester">Semester Ini</option>
+            <option value="semua">Semua Data</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-gold" onclick="window.print()">🖨️ Cetak / PDF</button>
+          <button class="btn btn-outline" onclick="doLogout()">Keluar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <!-- KOP SURAT RESMI -->
+        <div class="kop">
+          <img id="repLogoSekolah" src="" alt="Logo Sekolah">
+          <div class="kop-text">
+            <div class="dinas">Dinas Pemuda dan Olahraga Kabupaten Buleleng</div>
+            <div class="sekolah">SMP NEGERI SATU ATAP 3 SUKASADA</div>
+            <div class="layanan">LAYANAN SIDISIPLIN SPENTAP</div>
+            <div class="alamat">Alamat: Jln. Raya Wanagiri-Munduk Desa Wanagiri, Kecamatan Sukasada, Kabupaten Buleleng - BALI</div>
+          </div>
+          <img id="repLogoApp" src="" alt="Logo SIDISIPLIN">
+        </div>
+
+        <div class="doc-meta">
+          <div id="docIdTxt">ID Dokumen: -</div>
+          <div id="waktuCetakTxt">Dicetak pada: -</div>
+        </div>
+
+        <!-- IDENTITAS -->
+        <div class="identitas-grid">
+          <table class="id-table">
+            <tr><td><strong>Nama Siswa</strong></td><td>: <span id="stNama">-</span></td></tr>
+            <tr><td><strong>NIS / NISN</strong></td><td>: <span id="stNis">-</span> / <span id="stNisn">-</span></td></tr>
+            <tr><td><strong>Kelas</strong></td><td>: <span id="stKelas">-</span></td></tr>
+          </table>
+          <div>
+            <span id="predikatBadge" class="badge badge-green">Sangat Baik</span>
+            <div style="font-size:0.78rem; margin-top:6px; text-align:center;">Total Poin: <strong id="stTotalPoin">0</strong></div>
+          </div>
+        </div>
+
+        <!-- RINGKASAN PRESENSI -->
+        <h3 class="sec-title">Ringkasan Kehadiran</h3>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="num" id="pHadir">0</div><div class="lbl">Hadir</div></div>
+          <div class="stat-box"><div class="num" id="pSakit">0</div><div class="lbl">Sakit</div></div>
+          <div class="stat-box"><div class="num" id="pIzin">0</div><div class="lbl">Izin</div></div>
+          <div class="stat-box"><div class="num" id="pAlpa">0</div><div class="lbl">Alpa</div></div>
+          <div class="stat-box"><div class="num" id="pTerlambat">0</div><div class="lbl">Terlambat</div></div>
+        </div>
+
+        <!-- APRESIASI / RIWAYAT -->
+        <div id="apresiasiBox" class="apresiasi-box" style="display:none; margin-bottom:14px;">
+          🌟 Luar biasa! Tidak ada catatan alpa maupun pelanggaran pada periode ini. Pertahankan kedisiplinan dan prestasimu!
+        </div>
+
+        <h3 class="sec-title">Riwayat Ketidakhadiran & Keterlambatan</h3>
+        <table class="data-tbl">
+          <thead><tr><th>Tanggal</th><th>Status</th><th>Keterangan</th></tr></thead>
+          <tbody id="tblAbsBody"></tbody>
+        </table>
+
+        <h3 class="sec-title">Catatan Pelanggaran</h3>
+        <table class="data-tbl">
+          <thead><tr><th>Tanggal</th><th>Uraian Pelanggaran</th><th style="width:70px;">Poin</th></tr></thead>
+          <tbody id="tblViolBody"></tbody>
+        </table>
+
+        <!-- PUSAT BANTUAN WA -->
+        <h3 class="sec-title">Pusat Bantuan & Kontak Sekolah</h3>
+        <div class="wa-grid" id="waGrid"></div>
+
+        <!-- BLOK TANDA TANGAN -->
+        <div class="ttd-wrap">
+          <div class="ttd-box">
+            <div>Mengetahui,<br>Kepala SMPN Satu Atap 3 Sukasada</div>
+            <div class="img-slot" style="height: 80px; display: flex; align-items: center; justify-content: center; overflow: visible;">
+              <img id="ttdKepsekImg"
+                   src="https://drive.google.com/thumbnail?id=1nRl2uN83RtJBCD13z1vGzg1MmpYAJDJB&sz=w600"
+                   alt="TTD Kepala Sekolah"
+                   style="max-height: 80px; width: auto; object-fit: contain; filter: brightness(0) invert(1); transform: scale(2.2);">
+            </div>
+            <div class="ttd-name" id="namaKepsekTxt">-</div>
+            <div id="nipKepsekTxt">NIP. -</div>
+          </div>
+
+          <div class="ttd-box">
+            <div>Sukasada, <span id="tglTtdTxt">-</span><br>Administrator SIDISIPLIN</div>
+            <div class="img-slot" style="height: 80px; display: flex; align-items: center; justify-content: center; overflow: visible;">
+              <img id="ttdAdminImg"
+                   src="https://drive.google.com/thumbnail?id=1wEj4Uy-UnhKQDn6dHVtZhyHJ4w5isxXC&sz=w600"
+                   alt="TTD Administrator"
+                   style="max-height: 80px; width: auto; object-fit: contain; filter: brightness(0) invert(1); transform: scale(1.4);">
+            </div>
+            <div class="ttd-name" id="namaAdminTxt">-</div>
+            <div id="nipAdminTxt">NIP. -</div>
+          </div>
+        </div>
+
+        <!-- QR VALIDASI -->
+        <div class="qr-footer">
+          <img id="qrImg" src="" alt="QR Validasi">
+          <div>
+            <strong>Dokumen Resmi SIDISIPLIN SPENTAP</strong><br>
+            Pindai QR code ini untuk memverifikasi layanan resmi SMP Negeri Satu Atap 3 Sukasada.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let savedCreds = { nis: '', nisn: '' };
+
+    google.script.run.withSuccessHandler(function(meta) {
+      if (meta.logoSekolah) {
+        const ls = document.getElementById('loginLogoSekolah');
+        ls.src = meta.logoSekolah; ls.style.display = 'block';
+      }
+      if (meta.logoApp) {
+        const la = document.getElementById('loginLogoApp');
+        la.src = meta.logoApp; la.style.display = 'block';
+      }
+      if (meta.appUrl) document.getElementById('backHomeLink').href = meta.appUrl;
+    }).getPortalPublicMeta();
+
+    function doLogin() {
+      const nis = document.getElementById('inpNis').value.trim();
+      const nisn = document.getElementById('inpNisn').value.trim();
+      const err = document.getElementById('errBox');
+      err.style.display = 'none';
+      if (!nis || !nisn) {
+        err.textContent = 'Mohon isi NIS dan NISN terlebih dahulu.';
+        err.style.display = 'block';
+        return;
+      }
+      savedCreds = { nis: nis, nisn: nisn };
+      fetchReport(document.getElementById('selPeriode').value);
+    }
+
+    function reloadReport() {
+      if (savedCreds.nis && savedCreds.nisn) {
+        fetchReport(document.getElementById('selPeriode').value);
+      }
+    }
+
+    function fetchReport(periode) {
+      const err = document.getElementById('errBox');
+      google.script.run.withSuccessHandler(function(res) {
+        if (!res || !res.ok) {
+          err.textContent = (res && res.message) ? res.message : 'Gagal memuat data.';
+          err.style.display = 'block';
+          return;
+        }
+        renderReport(res);
+      }).withFailureHandler(function(e) {
+        err.textContent = 'Terjadi kesalahan server: ' + e.message;
+        err.style.display = 'block';
+      }).getPortalStudentReport(savedCreds.nis, savedCreds.nisn, periode);
+    }
+
+    function renderReport(res) {
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('reportView').style.display = 'block';
+
+      const s = res.student, p = res.presensi, c = res.config;
+      document.getElementById('repLogoSekolah').src = c.LOGO_SEKOLAH_URL || c.LOGO_APP_URL;
+      document.getElementById('repLogoApp').src = c.LOGO_APP_URL;
+      document.getElementById('docIdTxt').textContent = 'ID Dokumen: ' + res.docId;
+      document.getElementById('waktuCetakTxt').textContent = 'Dicetak pada: ' + res.waktuCetak;
+      document.getElementById('tglTtdTxt').textContent = res.waktuCetak.split(' ')[0];
+
+      document.getElementById('stNama').textContent = s.nama;
+      document.getElementById('stNis').textContent = s.nis;
+      document.getElementById('stNisn').textContent = s.nisn;
+      document.getElementById('stKelas').textContent = s.kelas;
+      document.getElementById('stTotalPoin').textContent = res.totalPoin;
+
+      const badge = document.getElementById('predikatBadge');
+      badge.textContent = res.predikat.label;
+      badge.className = 'badge badge-' + res.predikat.color;
+
+      document.getElementById('pHadir').textContent = p.hadir;
+      document.getElementById('pSakit').textContent = p.sakit;
+      document.getElementById('pIzin').textContent = p.izin;
+      document.getElementById('pAlpa').textContent = p.alpa;
+      document.getElementById('pTerlambat').textContent = p.terlambat;
+
+      const isPerfect = (p.alpa === 0 && res.totalPoin === 0);
+      document.getElementById('apresiasiBox').style.display = isPerfect ? 'block' : 'none';
+
+      const tbAbs = document.getElementById('tblAbsBody');
+      tbAbs.innerHTML = res.riwayatTidakHadir.length
+        ? res.riwayatTidakHadir.map(r => `<tr><td>${r.tanggal}</td><td>${r.status}</td><td>${r.keterangan}</td></tr>`).join('')
+        : '<tr><td colspan="3" style="text-align:center;">Tidak ada catatan ketidakhadiran/keterlambatan.</td></tr>';
+
+      const tbViol = document.getElementById('tblViolBody');
+      tbViol.innerHTML = res.pelanggaran.length
+        ? res.pelanggaran.map(v => `<tr><td>${v.tanggal}</td><td>${v.uraian}</td><td>${v.poin}</td></tr>`).join('')
+        : '<tr><td colspan="3" style="text-align:center;">Tidak ada catatan pelanggaran.</td></tr>';
+
+      // Kontak WA otomatis
+      const waMsg = (role) => encodeURIComponent(`Halo Bapak/Ibu ${role} SMPN Satu Atap 3 Sukasada, saya orang tua dari ${s.nama} kelas ${s.kelas} ingin bertanya mengenai catatan disiplin/presensi anak saya di SIDISIPLIN.`);
+      const waItems = [
+        { role: 'Administrator SIDISIPLIN', desc: 'Kendala teknis & koreksi data', num: c.WA_ADMIN },
+        { role: 'Guru BK', desc: 'Konsultasi pembinaan & poin', num: c.WA_BK },
+        { role: 'Kesiswaan', desc: 'Tata tertib & kedisiplinan', num: c.WA_KESISWAAN }
+      ];
+      document.getElementById('waGrid').innerHTML = waItems.map(it => {
+        const clean = String(it.num || '').replace(/[^0-9]/g, '');
+        const href = clean ? `https://wa.me/${clean}?text=${waMsg(it.role)}` : '#';
+        return `<a class="wa-btn" href="${href}" target="_blank" rel="noopener">
+          <strong>💬 ${it.role}</strong>
+          <span>${clean ? clean : 'Nomor belum diatur'} • ${it.desc}</span>
+        </a>`;
+      }).join('');
+
+      // TTD
+      document.getElementById('namaKepsekTxt').textContent = c.NAMA_KEPSEK;
+      document.getElementById('nipKepsekTxt').textContent = c.NIP_KEPSEK;
+      if (c.TTD_KEPSEK_URL) {
+        const tk = document.getElementById('ttdKepsekImg');
+        tk.src = c.TTD_KEPSEK_URL; tk.style.display = 'block';
+      }
+      document.getElementById('namaAdminTxt').textContent = c.NAMA_ADMIN;
+      document.getElementById('nipAdminTxt').textContent = c.NIP_ADMIN;
+      if (c.TTD_ADMIN_URL) {
+        const ta = document.getElementById('ttdAdminImg');
+        ta.src = c.TTD_ADMIN_URL; ta.style.display = 'block';
+      }
+
+      // QR Code
+      const qrData = encodeURIComponent(res.appUrl || window.location.href);
+      document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${qrData}`;
+    }
+
+    function doLogout() {
+      savedCreds = { nis: '', nisn: '' };
+      document.getElementById('inpNisn').value = '';
+      document.getElementById('reportView').style.display = 'none';
+      document.getElementById('loginView').style.display = 'block';
+    }
+  </script>
+</body>
+</html>

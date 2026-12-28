@@ -1,0 +1,1073 @@
+<style>
+  :root {
+    --bg-main: #0b0712;
+    --bg-grad-1: rgba(124, 58, 237, 0.28);
+    --bg-grad-2: rgba(245, 197, 66, 0.14);
+    --surface: rgba(22, 14, 34, 0.86);
+    --surface-solid: #160e22;
+    --border-gold: rgba(245, 197, 66, 0.35);
+    --text-main: #f8f5ff;
+    --text-muted: #b8a9d1;
+    --gold: #f5c542;
+    --gold-bright: #ffe28a;
+    --purple: #9333ea;
+    --magenta: #db2777;
+    --danger: #ef4444;
+    --orange: #f97316;
+    --shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  }
+
+  [data-theme="light"] {
+    --bg-main: #f6f2fc;
+    --bg-grad-1: rgba(147, 51, 234, 0.14);
+    --bg-grad-2: rgba(245, 197, 66, 0.20);
+    --surface: rgba(255, 255, 255, 0.92);
+    --surface-solid: #ffffff;
+    --border-gold: rgba(180, 130, 16, 0.35);
+    --text-main: #1b102c;
+    --text-muted: #5f4f78;
+    --gold: #b48210;
+    --gold-bright: #d4a017;
+    --shadow: 0 18px 40px rgba(61, 25, 110, 0.14);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    min-height: 100vh;
+    color: var(--text-main);
+    background-color: var(--bg-main);
+    background-image:
+      radial-gradient(circle at 12% 18%, var(--bg-grad-1), transparent 42%),
+      radial-gradient(circle at 88% 82%, var(--bg-grad-2), transparent 40%),
+      repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 38px,
+        rgba(245, 197, 66, 0.035) 38px,
+        rgba(245, 197, 66, 0.035) 40px
+      );
+    transition: background-color 0.3s ease, color 0.3s ease;
+    overflow-x: hidden;
+  }
+
+  /* 3D Glossy Gradient Capsule Buttons */
+  .btn-3d {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 24px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    overflow: hidden;
+    background: linear-gradient(180deg, #a855f7 0%, #6d28d9 52%, #4c1d95 100%);
+    box-shadow:
+      0 6px 0 #2e1065,
+      0 12px 24px rgba(109, 40, 217, 0.45),
+      inset 0 2px 2px rgba(255, 255, 255, 0.45);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.2s ease;
+  }
+
+  .btn-3d::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 10%;
+    right: 10%;
+    height: 44%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0));
+    pointer-events: none;
+  }
+
+  .btn-3d:hover {
+    filter: brightness(1.08);
+    transform: translateY(-2px);
+  }
+
+  .btn-3d:active {
+    transform: translateY(4px);
+    box-shadow:
+      0 2px 0 #2e1065,
+      0 4px 10px rgba(109, 40, 217, 0.4),
+      inset 0 2px 4px rgba(0, 0, 0, 0.35);
+  }
+
+  .btn-3d.gold {
+    color: #1f1300;
+    background: linear-gradient(180deg, #ffe58f 0%, #f5c542 55%, #c7930d 100%);
+    box-shadow:
+      0 6px 0 #7a5700,
+      0 12px 24px rgba(245, 197, 66, 0.35),
+      inset 0 2px 2px rgba(255, 255, 255, 0.65);
+  }
+
+  .btn-3d.gold:active {
+    box-shadow: 0 2px 0 #7a5700;
+  }
+
+  .btn-3d.danger {
+    background: linear-gradient(180deg, #fb7185 0%, #e11d48 55%, #9f1239 100%);
+    box-shadow:
+      0 6px 0 #5b0820,
+      0 12px 24px rgba(225, 29, 72, 0.35),
+      inset 0 2px 2px rgba(255, 255, 255, 0.4);
+  }
+
+  .btn-3d.danger:active {
+    box-shadow: 0 2px 0 #5b0820;
+  }
+
+  .btn-3d:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* LOGIN VIEW */
+  .login-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .login-card {
+    width: 100%;
+    max-width: 430px;
+    background: var(--surface);
+    border: 1px solid var(--border-gold);
+    border-radius: 26px;
+    padding: 36px 30px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(14px);
+    text-align: center;
+  }
+
+  .logo-badge {
+    width: 78px;
+    height: 78px;
+    margin: 0 auto 16px;
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    background: linear-gradient(135deg, #2e1065, #0f071c);
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 28px rgba(147, 51, 234, 0.45);
+    color: var(--gold);
+  }
+
+  .login-card h1 {
+    font-size: 1.5rem;
+    letter-spacing: 0.8px;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  .login-card p.subtitle {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+  }
+
+  .form-group {
+    text-align: left;
+    margin-bottom: 16px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+
+  .form-control {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border-gold);
+    background: rgba(0, 0, 0, 0.25);
+    color: var(--text-main);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  [data-theme="light"] .form-control {
+    background: #f9f6ff;
+  }
+
+  .form-control:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.2);
+  }
+
+  .alert {
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.86rem;
+    margin-bottom: 14px;
+    display: none;
+  }
+
+  .alert.error {
+    display: block;
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+  }
+
+  [data-theme="light"] .alert.error {
+    color: #991b1b;
+  }
+
+  /* APP LAYOUT */
+  .app-shell {
+    display: none;
+    min-height: 100vh;
+  }
+
+  .sidebar {
+    width: 265px;
+    background: var(--surface);
+    border-right: 1px solid var(--border-gold);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    backdrop-filter: blur(16px);
+    transition: transform 0.25s ease;
+  }
+
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 8px 20px;
+    border-bottom: 1px solid var(--border-gold);
+    margin-bottom: 16px;
+  }
+
+  .sidebar-brand .mini-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1.5px solid var(--gold);
+    background: linear-gradient(135deg, #3b0764, #140824);
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+  }
+
+  .sidebar-brand h2 {
+    font-size: 0.98rem;
+    color: var(--gold);
+  }
+
+  .sidebar-brand span {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    display: block;
+  }
+
+  .nav-list {
+    list-style: none;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .nav-item {
+    margin-bottom: 6px;
+  }
+
+  .nav-link {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+  }
+
+  .nav-link:hover, .nav-link.active {
+    background: linear-gradient(90deg, rgba(147, 51, 234, 0.35), rgba(245, 197, 66, 0.14));
+    border-color: var(--border-gold);
+    color: var(--gold-bright);
+  }
+
+  .main-area {
+    margin-left: 265px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 26px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-gold);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .menu-toggle {
+    display: none;
+    padding: 8px 12px;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .role-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: rgba(245, 197, 66, 0.16);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+  }
+
+  .content {
+    padding: 26px;
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .hero-banner {
+    background: linear-gradient(135deg, rgba(76, 29, 149, 0.85), rgba(22, 14, 34, 0.92));
+    border: 1px solid var(--gold);
+    border-radius: 22px;
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .hero-banner h3 {
+    font-size: 1.35rem;
+    color: #ffe28a;
+    margin-bottom: 4px;
+  }
+
+  .hero-banner p {
+    font-size: 0.9rem;
+    color: #e9d8fd;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin-bottom: 26px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border-gold);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-card .label {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  .stat-card .value {
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: var(--gold);
+  }
+
+  @media (max-width: 860px) {
+    .sidebar {
+      transform: translateX(-100%);
+    }
+    .sidebar.open {
+      transform: translateX(0);
+    }
+    .main-area {
+      margin-left: 0;
+    }
+    .menu-toggle {
+      display: inline-flex;
+    }
+  }
+  /* FASE 2: Panels, Forms Grid, Tables & Badges */
+  .view-section {
+    display: none;
+  }
+  .view-section.active {
+    display: block;
+  }
+  .panel-card {
+    background: var(--surface);
+    border: 1px solid var(--border-gold);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .panel-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 14px;
+    border: 1px solid var(--border-gold);
+  }
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  table.data-table th {
+    background: rgba(76, 29, 149, 0.55);
+    color: var(--gold-bright);
+    text-align: left;
+    padding: 11px 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  table.data-table td {
+    padding: 10px 12px;
+    border-top: 1px solid rgba(245, 197, 66, 0.16);
+    vertical-align: middle;
+  }
+  .toast-msg {
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .toast-msg.ok {
+    display: block;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    color: #6ee7b7;
+  }
+  .toast-msg.err {
+    display: block;
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+  }
+  [data-theme="light"] .toast-msg.ok { color: #065f46; }
+  [data-theme="light"] .toast-msg.err { color: #991b1b; }
+  .preview-box {
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px dashed var(--gold);
+    border-radius: 14px;
+    padding: 14px;
+    margin-top: 14px;
+  }
+  [data-theme="light"] .preview-box { background: #fdfaff; }
+  .info-chip {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: rgba(147, 51, 234, 0.28);
+    border: 1px solid var(--border-gold);
+    color: var(--gold-bright);
+  }
+  /* === SPOTLIGHT CARD EFFECT (UNGU & INDIGO NEON) === */
+.stat-card,
+.panel-card,
+.login-card {
+  position: relative;
+  overflow: hidden;
+  --mouse-x: 50%;
+  --mouse-y: 50%;
+}
+
+.stat-card::before,
+.panel-card::before,
+.login-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    420px circle at var(--mouse-x) var(--mouse-y),
+    rgba(168, 85, 247, 0.22),
+    rgba(99, 102, 241, 0.12) 40%,
+    transparent 72%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stat-card:hover::before,
+.panel-card:hover::before,
+.login-card:hover::before {
+  opacity: 1;
+}
+
+/* Pastikan isi kartu tetap di atas lapisan cahaya */
+.stat-card > *,
+.panel-card > *,
+.login-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Sorotan lembut tambahan pada Light Mode agar tidak terlalu mencolok */
+[data-theme="light"] .stat-card::before,
+[data-theme="light"] .panel-card::before,
+[data-theme="light"] .login-card::before {
+  background: radial-gradient(
+    420px circle at var(--mouse-x) var(--mouse-y),
+    rgba(168, 85, 247, 0.10),
+    rgba(99, 102, 241, 0.06) 40%,
+    transparent 72%
+  );
+}
+/* =====================================================
+   MICRO-ANIMATIONS SUITE (SIDISIPLIN SPENTAP)
+   ===================================================== */
+
+/* 1. Animasi Transisi Halus saat Pindah Menu / View */
+.view-section.active {
+  animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 2. Kartu Statistik & Panel: Hover Mengangkat Halus + Bayangan Neon */
+.stat-card,
+.panel-card {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.25s ease,
+              border-color 0.25s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px -6px rgba(168, 85, 247, 0.28),
+              0 0 0 1px rgba(168, 85, 247, 0.35);
+}
+
+/* 3. Tombol 3D: Membal lembut saat hover & tertekan nyata saat diklik */
+.btn-3d {
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.18s ease,
+              filter 0.18s ease;
+}
+
+.btn-3d:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.btn-3d:active:not(:disabled) {
+  transform: translateY(1px) scale(0.96);
+}
+
+/* 4. Sidebar Menu: Geser kanan halus saat disentuh kursor */
+.nav-link {
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.nav-link:hover {
+  transform: translateX(4px);
+}
+
+.nav-link.active {
+  transform: translateX(4px);
+}
+
+/* 5. Input & Select Form: Efek Glow Ungu-Indigo saat diklik/mengetik */
+.form-control {
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+}
+
+.form-control:focus {
+  outline: none;
+  border-color: #a855f7;
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.25),
+              0 0 12px rgba(99, 102, 241, 0.18);
+}
+
+/* 6. Baris Tabel: Sorotan halus saat kursor lewat di atas data */
+.data-table tbody tr {
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.data-table tbody tr:hover {
+  background-color: rgba(168, 85, 247, 0.08);
+}
+
+/* 7. Notifikasi Toast: Meluncur masuk dengan efek membal */
+.toast-msg.ok,
+.toast-msg.err {
+  animation: toastSlideIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes toastSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+/* === 3D TILT CARD EFFECT === */
+.stat-card,
+.login-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Saat sedang dimiringkan kursor, transisi dibuat instan agar responsif */
+.stat-card.is-tilting,
+.login-card.is-tilting {
+  transition: box-shadow 0.25s ease, border-color 0.25s ease !important;
+}
+/* =====================================================
+   PAKET ESTETIK: AURORA, GLASS & NEON BORDER
+   ===================================================== */
+
+/* 1. Aurora Background (Latar Belakang Cahaya Ungu-Indigo Bergerak) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -25%;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 20% 25%, rgba(168, 85, 247, 0.22), transparent 45%),
+    radial-gradient(circle at 80% 70%, rgba(99, 102, 241, 0.22), transparent 45%),
+    radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.16), transparent 40%);
+  filter: blur(60px);
+  animation: auroraFloat 14s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes auroraFloat {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(3%, -2%) scale(1.05); }
+  100% { transform: translate(-2%, 3%) scale(1.02); }
+}
+
+/* 2. Glassmorphism (Efek Kaca Buram Elegan) */
+.stat-card,
+.panel-card,
+.login-card {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* 3. Neon Border Glow saat Kartu Disentuh Kursor */
+.stat-card:hover,
+.login-card:hover {
+  border-color: rgba(168, 85, 247, 0.65) !important;
+  box-shadow:
+    0 12px 30px -8px rgba(168, 85, 247, 0.35),
+    0 0 18px rgba(99, 102, 241, 0.25),
+    inset 0 0 12px rgba(168, 85, 247, 0.08) !important;
+}
+
+/* 4. Ripple Effect (Gelombang Cahaya saat Tombol Diklik) */
+.btn-3d {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple-wave {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  transform: scale(0);
+  animation: rippleAnim 0.55s ease-out;
+  pointer-events: none;
+}
+
+@keyframes rippleAnim {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+/* === ENHANCED NEON RIPPLE EFFECT (SEMUA TOMBOL & MENU) === */
+.btn-3d,
+.nav-link,
+button {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple-wave {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(168, 85, 247, 0.45) 45%,
+    rgba(99, 102, 241, 0.15) 75%,
+    transparent 100%
+  );
+  transform: scale(0);
+  animation: rippleAnimNeon 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none;
+  z-index: 2;
+}
+
+@keyframes rippleAnimNeon {
+  to {
+    transform: scale(3.5);
+    opacity: 0;
+  }
+}
+/* =====================================================
+   3D & ANIMASI DONUT CHART (SIDISIPLIN SPENTAP)
+   ===================================================== */
+
+/* Terapkan pada elemen diagram bulat (canvas / svg / div conic-gradient) */
+.panel-card canvas,
+.panel-card svg,
+.donut-chart,
+.chart-ring {
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55))
+          drop-shadow(0 0 14px rgba(16, 185, 129, 0.25));
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+              filter 0.35s ease;
+  animation: donutPopSpin 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Efek 3D miring & terangkat saat kursor diarahkan ke diagram */
+.panel-card canvas:hover,
+.panel-card svg:hover,
+.donut-chart:hover,
+.chart-ring:hover {
+  transform: perspective(600px) rotateX(10deg) rotateY(-6deg) scale(1.06);
+  filter: drop-shadow(0 20px 26px rgba(0, 0, 0, 0.65))
+          drop-shadow(0 0 22px rgba(168, 85, 247, 0.45));
+}
+
+/* Animasi muncul berputar lembut saat halaman Dashboard dibuka */
+@keyframes donutPopSpin {
+  0% {
+    opacity: 0;
+    transform: scale(0.75) rotate(-45deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+/* === WADAH 3D EXPLODED PIE CHART === */
+.hc-3d-box {
+  width: 100%;
+  height: 260px;
+  min-height: 240px;
+}
+@keyframes floatEffect {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+  @media (max-width: 768px) {
+    .login-hero-section { display: none !important; }
+    .mobile-logo-only { display: block !important; }
+  }
+
+  /* Transisi & ukuran saat sidebar dilipat */
+  .sidebar {
+    transition: width 0.25s ease !important;
+  }
+  .sidebar.collapsed {
+    width: 72px !important;
+    min-width: 72px !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    scrollbar-width: none !important; /* Hilangkan scrollbar di Firefox */
+  }
+  /* Hilangkan scrollbar putih tebal di Chrome/Edge */
+  .sidebar.collapsed::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+  }
+
+  /* Sembunyikan judul & teks brand di atas */
+  .sidebar.collapsed .brand-text,
+  .sidebar.collapsed .sidebar-brand h2,
+  .sidebar.collapsed .sidebar-brand span {
+    display: none !important;
+  }
+
+  /* Rata tengah logo SS di atas */
+  .sidebar.collapsed .sidebar-brand {
+    justify-content: center !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  /* Sembunyikan TEKS menu, sisakan IKON saja & rata tengah */
+  .sidebar.collapsed .nav-list li,
+  .sidebar.collapsed .nav-list a,
+  .sidebar.collapsed .nav-list button {
+    font-size: 0 !important;
+    justify-content: center !important;
+    text-align: center !important;
+    padding: 12px 0 !important;
+    gap: 0 !important;
+  }
+  .sidebar.collapsed .nav-list li > span:first-child,
+  .sidebar.collapsed .nav-list a > span:first-child,
+  .sidebar.collapsed .nav-list button > span:first-child,
+  .sidebar.collapsed .nav-list i,
+  .sidebar.collapsed .nav-list svg {
+    font-size: 1.25rem !important;
+    margin: 0 !important;
+  }
+
+  /* Pastikan tombol ☰ selalu tampil di laptop, tablet, maupun HP */
+  .menu-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px !important;
+    font-size: 1.05rem !important;
+  }
+  /* Transisi halus agar konten ikut bergeser saat sidebar dilipat */
+  .main-area {
+    transition: margin-left 0.25s ease, width 0.25s ease !important;
+  }
+
+  /* Hilangkan jarak kosong saat sidebar terlipat */
+  .sidebar.collapsed + .main-area,
+  .sidebar.collapsed ~ .main-area {
+    margin-left: 72px !important;
+    width: calc(100% - 72px) !important;
+  }
+  /* === NO. 1: FLOATING AMBIENT PARTICLES (HALAMAN LOGIN) === */
+  .login-particles {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .login-particle {
+    position: absolute;
+    bottom: -20px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(168, 85, 247, 0.9), rgba(99, 102, 241, 0.3));
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.6);
+    animation: floatParticleUp linear infinite;
+    opacity: 0;
+  }
+  @keyframes floatParticleUp {
+    0%   { transform: translateY(0) scale(0.6); opacity: 0; }
+    15%  { opacity: 0.75; }
+    85%  { opacity: 0.5; }
+    100% { transform: translateY(-105vh) scale(1.2); opacity: 0; }
+  }
+
+  /* === NO. 4: HOLOGRAPHIC GREETING BANNER + JAM REAL-TIME === */
+  .holo-banner {
+    position: relative;
+    overflow: hidden;
+  }
+  .holo-banner::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -75%;
+    width: 45%;
+    height: 200%;
+    background: linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.14) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    transform: rotate(15deg);
+    animation: holoShine 6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes holoShine {
+    0%   { left: -75%; }
+    40%  { left: 135%; }
+    100% { left: 135%; }
+  }
+  .live-clock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    margin-top: 8px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(168, 85, 247, 0.45);
+    color: #e2e8f0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    font-variant-numeric: tabular-nums;
+  }
+  /* === NO. 5 & 6: LIVE SEARCH & TOMBOL CETAK / EXPORT === */
+  .table-toolbar-auto {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .live-search-input {
+    flex: 1;
+    min-width: 220px;
+    max-width: 340px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    background: rgba(15, 23, 42, 0.55);
+    color: #f8fafc;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  .live-search-input:focus {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+  }
+  .live-search-input::placeholder {
+    color: #94a3b8;
+  }
+  .btn-print-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-print-mini:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(124, 58, 237, 0.4);
+  }
+
+  /* === TAMPILAN BERSIH SAAT DICETAK (PRINT / PDF) === */
+  @media print {
+    body {
+      background: #ffffff !important;
+      color: #000000 !important;
+    }
+    .sidebar,
+    .topbar,
+    .table-toolbar-auto,
+    .btn-3d,
+    .btn-print-mini,
+    .live-search-input,
+    .toast-msg {
+      display: none !important;
+    }
+    .main-area {
+      margin-left: 0 !important;
+      width: 100% !important;
+    }
+    .content,
+    .card {
+      background: #ffffff !important;
+      color: #000000 !important;
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+    }
+    table, th, td {
+      color: #000000 !important;
+      border: 1px solid #94a3b8 !important;
+      border-collapse: collapse !important;
+    }
+  }
+</style>
