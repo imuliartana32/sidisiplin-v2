@@ -515,6 +515,16 @@ input:focus {
       document.getElementById('reportView').style.display = 'none';
       document.getElementById('loginView').style.display = 'block';
     }
+  // Auto-buka rekap dari scan QR Code (Opsi A - tanpa password)
+  window.addEventListener('DOMContentLoaded', function() {
+    const params = new URLSearchParams(window.location.search);
+    const qNis = params.get('nis');
+    if (qNis) {
+      document.getElementById('inpNis').value = qNis;
+      savedCreds = { nis: qNis, nisn: 'QR_BYPASS' };
+      fetchReport(document.getElementById('selPeriode').value);
+    }
+  });
   </script>
 </body>
 </html>
