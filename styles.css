@@ -1069,3 +1069,48 @@ button {
       border-collapse: collapse !important;
     }
   }
+/* === RAPIKAN SIDEBAR & TOPBAR (SIDISIPLIN) === */
+
+/* 1. Sembunyikan scrollbar putih di sidebar kiri agar mulus */
+.sidebar, #navMenu {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overflow-x: hidden !important;
+}
+.sidebar::-webkit-scrollbar, #navMenu::-webkit-scrollbar {
+  display: none;
+}
+
+/* 2. Buat topbar transparan & hemat ruang vertikal */
+.topbar, header.top-header {
+  background: transparent !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  padding: 12px 20px 4px 20px !important;
+  min-height: auto !important;
+}
+
+/* 3. Tombol menu (hamburger) mengambang rapi di kiri atas */
+#menuToggle, .menu-toggle {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 1001;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* 4. Tombol ADMIN, Tema, Keluar tetap mengambang di kanan atas di semua halaman */
+.topbar-actions, .header-actions {
+  position: fixed;
+  top: 14px;
+  right: 20px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 5. Beri ruang atas konten agar tidak tertutup tombol mengambang */
+.main-content, .content-area {
+  padding-top: 16px !important;
+}
