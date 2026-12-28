@@ -1163,3 +1163,25 @@ img[src*="maskot"], img[src*="mascot"], img[src*="siswa"] {
     display: none !important;
   }
 }
+
+/* === IKUTKAN BANNER & STRIP KELAS SAAT TEMA TERANG === */
+body.light-theme .welcome-card,
+body.light-theme .hero-card,
+body.light-theme .class-summary,
+body.light-theme .class-strip,
+body.light-theme .best-class-card,
+body.light-theme .trophy-card {
+  background: #ffffff !important;
+  color: #1e1b4b !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 4px 12px rgba(30, 27, 75, 0.08) !important;
+}
+
+body.light-theme .welcome-card *,
+body.light-theme .hero-card *,
+body.light-theme .class-summary *,
+body.light-theme .class-strip *,
+body.light-theme .best-class-card *,
+body.light-theme .trophy-card * {
+  color: #1e1b4b !important;
+}
