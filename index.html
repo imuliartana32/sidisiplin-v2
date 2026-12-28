@@ -1080,7 +1080,7 @@
         btn.innerHTML = '<span>' + item.icon + '</span><span>' + item.label + '</span>';
         btn.onclick = function() {
           if (item.href) {
-            window.location.href = item.href;
+            window.open(item.href, '_blank');
             return;
           }
           switchView(item.id, item.label, btn);
