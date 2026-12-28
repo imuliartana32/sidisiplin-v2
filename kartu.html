@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cetak Kartu Pelajar QR — SIDISIPLIN SPENTAP</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { margin: 0; padding: 20px; background: #0f0a1e; color: #f8f5ff; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      background: #1a1230; padding: 14px 18px; border-radius: 12px;
+      border: 1px solid #f5c54255; margin-bottom: 20px;
+    }
+    .toolbar h2 { margin: 0 auto 0 0; font-size: 18px; color: #f5c542; }
+    select, button {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid #7c3aed;
+      background: #24193f; color: #fff; font-size: 14px; cursor: pointer;
+    }
+    .btn-print { background: #f5c542; color: #160e22; font-weight: bold; border: none; }
+    .btn-back { background: transparent; border: 1px solid #b8a9d1; color: #b8a9d1; text-decoration: none; padding: 7px 14px; border-radius: 8px; font-size: 14px; }
+    #status { margin-bottom: 16px; color: #b8a9d1; font-size: 14px; }
+
+    /* Grid Kartu: 2 kolom x 4 baris per kertas A4 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 8.6cm);
+      gap: 0.4cm;
+      justify-content: center;
+    }
+    .card {
+      width: 8.6cm;
+      height: 5.4cm;
+      background: #ffffff;
+      color: #1e1b4b;
+      border: 1.5px solid #312e81;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .card-header {
+      display: flex; align-items: center; gap: 8px;
+      border-bottom: 2px solid #f5c542; padding-bottom: 5px;
+    }
+    .card-header .title { line-height: 1.15; }
+    .card-header strong { font-size: 11px; color: #1e1b4b; display: block; }
+    .card-header span { font-size: 9px; color: #475569; }
+    .card-body {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 1; padding-top: 6px;
+    }
+    .info { flex: 1; font-size: 10px; line-height: 1.45; }
+    .info .nama { font-size: 12px; font-weight: bold; color: #0f172a; margin-bottom: 4px; }
+    .qr-box { text-align: center; }
+    .qr-box img { width: 2.3cm; height: 2.3cm; border: 1px solid #cbd5e1; border-radius: 4px; padding: 2px; }
+    .qr-box div { font-size: 7.5px; color: #475569; margin-top: 2px; }
+    .card-footer {
+      font-size: 8px; text-align: center; color: #64748b;
+      border-top: 1px dashed #cbd5e1; padding-top: 3px;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar, #status { display: none !important; }
+      .grid { grid-template-columns: repeat(2, 8.6cm); gap: 0.35cm; padding: 0.5cm; }
+      .card { border: 1px dashed #334155; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <h2>Cetak Kartu Pelajar QR — SIDISIPLIN</h2>
+    <select id="filterKelas" onchange="renderCards()">
+      <option value="ALL">Semua Kelas</option>
+    </select>
+    <button class="btn-print" onclick="window.print()">Cetak / Simpan PDF</button>
+    <a class="btn-back" href="index.html">← Kembali</a>
+  </div>
+  <div id="status">Memuat data siswa...</div>
+  <div class="grid" id="cardGrid"></div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyC_8Gz7VC3-ZiYsazwtsNlMAkIQqDsCSFZCQOUsXurkwM5g7rgJF2nh0DrWpcnhnvJ/exec";
+    const PORTAL_BASE = "https://imuliartana32.github.io/sidisiplin-v2/portal.html?nis=";
+    let allStudents = [];
+
+    async function loadStudents() {
+      const status = document.getElementById('status');
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'getAllStudentsForCards' })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          status.textContent = 'Gagal: ' + (data.message || 'Data tidak ditemukan');
+          return;
+        }
+        allStudents = data.students || [];
+
+        // Isi dropdown kelas
+        const kelasSet = [...new Set(allStudents.map(s => s.kelas))].sort();
+        const sel = document.getElementById('filterKelas');
+        kelasSet.forEach(k => {
+          const opt = document.createElement('option');
+          opt.value = k; opt.textContent = 'Kelas ' + k;
+          sel.appendChild(opt);
+        });
+
+        renderCards();
+      } catch (e) {
+        status.textContent = 'Error server: ' + e.message;
+      }
+    }
+
+    function renderCards() {
+      const filter = document.getElementById('filterKelas').value;
+      const list = filter === 'ALL' ? allStudents : allStudents.filter(s => s.kelas === filter);
+      document.getElementById('status').textContent = `Menampilkan ${list.length} kartu pelajar (ukuran standar 8.6 × 5.4 cm — muat 8–10 kartu per lembar A4).`;
+
+      const grid = document.getElementById('cardGrid');
+      grid.innerHTML = list.map(s => {
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(PORTAL_BASE + s.nis)}`;
+        return `
+          <div class="card">
+            <div class="card-header">
+              <div class="title">
+                <strong>KARTU DISIPLIN SISWA</strong>
+                <span>SMP Negeri Satu Atap 3 Sukasada</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="info">
+                <div class="nama">${s.nama}</div>
+                <div>NIS &nbsp;&nbsp;: <b>${s.nis}</b></div>
+                <div>NISN : ${s.nisn || '-'}</div>
+                <div>Kelas : <b>${s.kelas}</b></div>
+              </div>
+              <div class="qr-box">
+                <img src="${qrUrl}" alt="QR ${s.nis}">
+                <div>Scan Rekap Ortu</div>
+              </div>
+            </div>
+            <div class="card-footer">SIDISIPLIN SPENTAP • Simpan kartu ini dengan baik</div>
+          </div>`;
+      }).join('');
+    }
+
+    loadStudents();
+  </script>
+</body>
+</html>
