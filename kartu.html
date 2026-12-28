@@ -3,25 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cetak Kartu Pelajar QR — SIDISIPLIN SPENTAP</title>
+  <title>Cetak Kartu Pelajar QR (Bolak-Balik) — SIDISIPLIN SPENTAP</title>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
     body { margin: 0; padding: 20px; background: #0f0a1e; color: #f8f5ff; }
     .toolbar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
       background: #1a1230; padding: 14px 18px; border-radius: 12px;
-      border: 1px solid #f5c54255; margin-bottom: 20px;
+      border: 1px solid #f5c54255; margin-bottom: 16px;
     }
     .toolbar h2 { margin: 0 auto 0 0; font-size: 18px; color: #f5c542; }
     select, button {
       padding: 8px 14px; border-radius: 8px; border: 1px solid #7c3aed;
       background: #24193f; color: #fff; font-size: 14px; cursor: pointer;
     }
+    .btn-mode.active { background: #7c3aed; border-color: #f5c542; font-weight: bold; }
     .btn-print { background: #f5c542; color: #160e22; font-weight: bold; border: none; }
     .btn-back { background: transparent; border: 1px solid #b8a9d1; color: #b8a9d1; text-decoration: none; padding: 7px 14px; border-radius: 8px; font-size: 14px; }
     #status { margin-bottom: 16px; color: #b8a9d1; font-size: 14px; }
 
-    /* Grid Kartu: 2 kolom x 4 baris per kertas A4 */
+    /* Grid Kartu: 2 kolom ukuran standar ID Card 8.6 x 5.4 cm */
     .grid {
       display: grid;
       grid-template-columns: repeat(2, 8.6cm);
@@ -46,7 +47,6 @@
       display: flex; align-items: center; gap: 8px;
       border-bottom: 2px solid #f5c542; padding-bottom: 5px;
     }
-    .card-header .title { line-height: 1.15; }
     .card-header strong { font-size: 11px; color: #1e1b4b; display: block; }
     .card-header span { font-size: 9px; color: #475569; }
     .card-body {
@@ -57,9 +57,26 @@
     .qr-box { text-align: center; }
     .qr-box img { width: 2.3cm; height: 2.3cm; border: 1px solid #cbd5e1; border-radius: 4px; padding: 2px; }
     .qr-box div { font-size: 7.5px; color: #475569; margin-top: 2px; }
+
+    /* Gaya khusus Sisi Belakang (QR Disiplin & Tata Tertib) */
+    .card-back .back-body {
+      display: flex; align-items: center; gap: 10px; flex: 1; padding: 6px 0;
+    }
+    .card-back .rules {
+      flex: 1; font-size: 8.5px; line-height: 1.38; color: #334155;
+    }
+    .card-back .rules strong { color: #1e1b4b; display: block; margin-bottom: 3px; font-size: 9.5px; }
+    .card-back .rules ol { margin: 0; padding-left: 14px; }
+    .card-back .student-tag {
+      font-size: 8.5px; font-weight: bold; color: #1e1b4b; text-align: right;
+    }
+
     .card-footer {
       font-size: 8px; text-align: center; color: #64748b;
       border-top: 1px dashed #cbd5e1; padding-top: 3px;
+    }
+    .placeholder {
+      width: 8.6cm; height: 5.4cm; border: 1px dashed transparent;
     }
 
     @media print {
@@ -72,7 +89,9 @@
 </head>
 <body>
   <div class="toolbar">
-    <h2>Cetak Kartu Pelajar QR — SIDISIPLIN</h2>
+    <h2>Cetak Kartu Pelajar QR</h2>
+    <button id="btnFront" class="btn-mode active" onclick="setMode('front')">1. Sisi Depan</button>
+    <button id="btnBack" class="btn-mode" onclick="setMode('back')">2. Sisi Belakang (QR)</button>
     <select id="filterKelas" onchange="renderCards()">
       <option value="ALL">Semua Kelas</option>
     </select>
@@ -86,6 +105,14 @@
     const API_URL = "https://script.google.com/macros/s/AKfycbyC_8Gz7VC3-ZiYsazwtsNlMAkIQqDsCSFZCQOUsXurkwM5g7rgJF2nh0DrWpcnhnvJ/exec";
     const PORTAL_BASE = "https://imuliartana32.github.io/sidisiplin-v2/portal.html?nis=";
     let allStudents = [];
+    let currentMode = 'front';
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('btnFront').classList.toggle('active', mode === 'front');
+      document.getElementById('btnBack').classList.toggle('active', mode === 'back');
+      renderCards();
+    }
 
     async function loadStudents() {
       const status = document.getElementById('status');
@@ -102,7 +129,6 @@
         }
         allStudents = data.students || [];
 
-        // Isi dropdown kelas
         const kelasSet = [...new Set(allStudents.map(s => s.kelas))].sort();
         const sel = document.getElementById('filterKelas');
         kelasSet.forEach(k => {
@@ -120,16 +146,17 @@
     function renderCards() {
       const filter = document.getElementById('filterKelas').value;
       const list = filter === 'ALL' ? allStudents : allStudents.filter(s => s.kelas === filter);
-      document.getElementById('status').textContent = `Menampilkan ${list.length} kartu pelajar (ukuran standar 8.6 × 5.4 cm — muat 8–10 kartu per lembar A4).`;
+      const labelMode = currentMode === 'front' ? 'Sisi Depan (Identitas)' : 'Sisi Belakang (QR Disiplin — otomatis dicerminkan per baris untuk cetak bolak-balik)';
+      document.getElementById('status').textContent = `Menampilkan ${list.length} kartu • ${labelMode}.`;
 
       const grid = document.getElementById('cardGrid');
-      grid.innerHTML = list.map(s => {
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(PORTAL_BASE + s.nis)}`;
-        return `
+
+      if (currentMode === 'front') {
+        grid.innerHTML = list.map(s => `
           <div class="card">
             <div class="card-header">
-              <div class="title">
-                <strong>KARTU DISIPLIN SISWA</strong>
+              <div>
+                <strong>KARTU PELAJAR</strong>
                 <span>SMP Negeri Satu Atap 3 Sukasada</span>
               </div>
             </div>
@@ -140,14 +167,49 @@
                 <div>NISN : ${s.nisn || '-'}</div>
                 <div>Kelas : <b>${s.kelas}</b></div>
               </div>
-              <div class="qr-box">
-                <img src="${qrUrl}" alt="QR ${s.nis}">
-                <div>Scan Rekap Ortu</div>
-              </div>
             </div>
-            <div class="card-footer">SIDISIPLIN SPENTAP • Simpan kartu ini dengan baik</div>
-          </div>`;
-      }).join('');
+            <div class="card-footer">SIDISIPLIN SPENTAP • Identitas Resmi Siswa</div>
+          </div>
+        `).join('');
+      } else {
+        // Balik urutan tiap baris 2 kolom agar pas saat cetak bolak-balik
+        const mirrored = [];
+        for (let i = 0; i < list.length; i += 2) {
+          const left = list[i];
+          const right = list[i + 1] || null;
+          mirrored.push(right);
+          mirrored.push(left);
+        }
+
+        grid.innerHTML = mirrored.map(s => {
+          if (!s) return `<div class="placeholder"></div>`;
+          const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(PORTAL_BASE + s.nis)}`;
+          return `
+            <div class="card card-back">
+              <div class="card-header">
+                <div>
+                  <strong>MONITORING PRESENSI & DISIPLIN</strong>
+                  <span>Scan QR untuk orang tua / wali murid</span>
+                </div>
+              </div>
+              <div class="back-body">
+                <div class="rules">
+                  <strong>Petunjuk Scan:</strong>
+                  <ol>
+                    <li>Arahkan kamera HP / scanner ke QR Code.</li>
+                    <li>Klik tautan yang muncul.</li>
+                    <li>Rekap presensi & pelanggaran terbuka otomatis tanpa password.</li>
+                  </ol>
+                </div>
+                <div class="qr-box">
+                  <img src="${qrUrl}" alt="QR ${s.nis}">
+                  <div><b>${s.nis}</b> • ${s.kelas}</div>
+                </div>
+              </div>
+              <div class="card-footer">${s.nama} • SIDISIPLIN SPENTAP</div>
+            </div>`;
+        }).join('');
+      }
     }
 
     loadStudents();
