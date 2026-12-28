@@ -360,20 +360,38 @@ input:focus {
 
   </div>
 
-  <script>
+<script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxL-0xPhnWfSmjz8tRTsEk4IYX5zGkftiZqXVry373oQ3tK5iAd-o-QFVssswweEzlR/exec";
     let savedCreds = { nis: '', nisn: '' };
 
-    google.script.run.withSuccessHandler(function(meta) {
-      if (meta.logoSekolah) {
-        const ls = document.getElementById('loginLogoSekolah');
-        ls.src = meta.logoSekolah; ls.style.display = 'block';
+    async function callApi(action, params = {}) {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, ...params })
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return await response.json();
+    }
+
+    // Muat logo & link awal saat halaman dibuka
+    (async function loadPublicMeta() {
+      try {
+        const meta = await callApi('getPortalPublicMeta');
+        if (meta && meta.logoSekolah) {
+          const ls = document.getElementById('loginLogoSekolah');
+          if (ls) { ls.src = meta.logoSekolah; ls.style.display = 'block'; }
+        }
+        if (meta && meta.logoApp) {
+          const la = document.getElementById('loginLogoApp');
+          if (la) { la.src = meta.logoApp; la.style.display = 'block'; }
+        }
+        const backLink = document.getElementById('backHomeLink');
+        if (backLink) backLink.href = (meta && meta.appUrl) ? meta.appUrl : 'index.html';
+      } catch (e) {
+        console.warn('Gagal memuat meta publik:', e.message);
       }
-      if (meta.logoApp) {
-        const la = document.getElementById('loginLogoApp');
-        la.src = meta.logoApp; la.style.display = 'block';
-      }
-      if (meta.appUrl) document.getElementById('backHomeLink').href = meta.appUrl;
-    }).getPortalPublicMeta();
+    })();
 
     function doLogin() {
       const nis = document.getElementById('inpNis').value.trim();
@@ -395,19 +413,25 @@ input:focus {
       }
     }
 
-    function fetchReport(periode) {
+    async function fetchReport(periode) {
       const err = document.getElementById('errBox');
-      google.script.run.withSuccessHandler(function(res) {
+      err.style.display = 'none';
+      try {
+        const res = await callApi('getPortalStudentReport', {
+          nis: savedCreds.nis,
+          nisn: savedCreds.nisn,
+          periode: periode
+        });
         if (!res || !res.ok) {
           err.textContent = (res && res.message) ? res.message : 'Gagal memuat data.';
           err.style.display = 'block';
           return;
         }
         renderReport(res);
-      }).withFailureHandler(function(e) {
+      } catch (e) {
         err.textContent = 'Terjadi kesalahan server: ' + e.message;
         err.style.display = 'block';
-      }).getPortalStudentReport(savedCreds.nis, savedCreds.nisn, periode);
+      }
     }
 
     function renderReport(res) {
