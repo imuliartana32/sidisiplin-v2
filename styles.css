@@ -1317,3 +1317,74 @@ tbody tr:nth-child(7)  { animation-delay: 0.20s; }
 tbody tr:nth-child(8)  { animation-delay: 0.23s; }
 tbody tr:nth-child(9)  { animation-delay: 0.26s; }
 tbody tr:nth-child(10) { animation-delay: 0.29s; }
+
+/* === ANIMASI KEREN DERETAN KAPSUL KELAS (SID-CHIP) === */
+@keyframes spPillPop {
+  0%   { opacity: 0; transform: translateY(10px) scale(0.92); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes spTotalGlow {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.45), 0 0 0 1px rgba(250, 204, 21, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(168, 85, 247, 0.85), 0 0 12px rgba(250, 204, 21, 0.5);
+  }
+}
+
+@keyframes spTotalShimmer {
+  0%   { left: -120%; }
+  100% { left: 140%; }
+}
+
+/* Kotak pembungkus luar */
+#studentCountChipsBar {
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+#studentCountChipsBar:hover {
+  border-color: rgba(250, 204, 21, 0.45);
+  box-shadow: 0 12px 28px rgba(124, 58, 237, 0.25);
+}
+
+/* Setiap kapsul kelas (VIIA - IXB) */
+#studentCountChipsBar .sid-chip {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  animation: spPillPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+/* Muncul berurutan */
+#studentCountChipsBar .sid-chip:nth-child(1) { animation-delay: 0.05s; }
+#studentCountChipsBar .sid-chip:nth-child(2) { animation-delay: 0.10s; }
+#studentCountChipsBar .sid-chip:nth-child(3) { animation-delay: 0.15s; }
+#studentCountChipsBar .sid-chip:nth-child(4) { animation-delay: 0.20s; }
+#studentCountChipsBar .sid-chip:nth-child(5) { animation-delay: 0.25s; }
+#studentCountChipsBar .sid-chip:nth-child(6) { animation-delay: 0.30s; }
+#studentCountChipsBar .sid-chip:nth-child(7) { animation-delay: 0.35s; }
+
+/* Efek Hover & Glow saat disentuh kursor */
+#studentCountChipsBar .sid-chip:hover {
+  transform: translateY(-4px) scale(1.04);
+  border-color: rgba(250, 204, 21, 0.65);
+  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.45), 0 0 12px rgba(250, 204, 21, 0.25);
+}
+
+/* Kapsul Total: 169 (nyala bernapas + kilau bergerak otomatis) */
+#studentCountChipsBar .sid-chip.sid-chip-total {
+  animation: spPillPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both,
+             spTotalGlow 2.6s ease-in-out infinite;
+}
+#studentCountChipsBar .sid-chip.sid-chip-total::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg);
+  animation: spTotalShimmer 3.2s ease-in-out infinite;
+}
