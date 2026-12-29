@@ -1937,7 +1937,6 @@
     document.getElementById('recap-result-area').style.display = 'none';
   }
   async function runAttendanceRecap(mode) {
-    initRecapFilters();
     const params = { mode: mode };
     if (mode === 'student') { params.class_id = document.getElementById('recap-std-class').value; params.student_id = document.getElementById('recap-std-student').value; }
     else if (mode === 'daily') { params.class_id = document.getElementById('recap-day-class').value; params.day = document.getElementById('recap-day-date').value; params.month = document.getElementById('recap-day-month').value; params.year = document.getElementById('recap-day-year').value; }
