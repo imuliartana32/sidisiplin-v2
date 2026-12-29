@@ -2466,5 +2466,42 @@
     check();
   })();
 </script>
+  <script>
+  // === 1. Notifikasi Toast (pengganti alert) ===
+  function showToast(message, type = 'info', duration = 3000) {
+    let wrap = document.getElementById('spToastWrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'spToastWrap';
+      document.body.appendChild(wrap);
+    }
+    const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+    const toast = document.createElement('div');
+    toast.className = `sp-toast ${type}`;
+    toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+    wrap.appendChild(toast);
+
+    setTimeout(() => {
+      toast.classList.add('hide');
+      setTimeout(() => toast.remove(), 300);
+    }, duration);
+  }
+
+  // === 2. Animated Counter untuk Angka Dashboard ===
+  function animateCount(el, target, duration = 700) {
+    const startTime = performance.now();
+    const isPercent = String(target).includes('%');
+    const numericTarget = parseFloat(String(target).replace(/[^\d.]/g, '')) || 0;
+
+    function update(now) {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+      const value = Math.round(numericTarget * eased);
+      el.textContent = isPercent ? value + '%' : value;
+      if (progress < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  }
+</script>
 </body>
 </html>
