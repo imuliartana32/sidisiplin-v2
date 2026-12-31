@@ -466,6 +466,18 @@
                 </button>
               </div>
             </div>
+            <div id="attLiveSummary" class="att-summary-bar" style="display:none;">
+              <div class="summary-badges">
+                <span class="sum-badge hadir">Hadir: <b id="cntHadir">0</b></span>
+                <span class="sum-badge terlambat">Terlambat: <b id="cntTerlambat">0</b></span>
+                <span class="sum-badge sakit">Sakit: <b id="cntSakit">0</b></span>
+                <span class="sum-badge izin">Izin: <b id="cntIzin">0</b></span>
+                <span class="sum-badge alpa">Alpa: <b id="cntAlpa">0</b></span>
+              </div>
+              <button type="button" class="btn-set-all" onclick="setSemuaHadir()">
+                <i class="fa-solid fa-check-double"></i> Reset Semua Hadir
+              </button>
+            </div>
             <div class="table-wrap">
               <table class="data-table">
                 <thead>
