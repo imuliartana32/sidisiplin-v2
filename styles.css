@@ -1395,6 +1395,13 @@ tbody tr:nth-child(10) { animation-delay: 0.29s; }
   flex-wrap: nowrap;
 }
 
+.status-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
 .status-pill {
   padding: 6px 12px;
   border-radius: 999px;
@@ -1404,7 +1411,8 @@ tbody tr:nth-child(10) { animation-delay: 0.29s; }
   border: 1px solid rgba(255, 255, 255, 0.15);
   background: rgba(255, 255, 255, 0.05);
   color: #cbd5e1;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+  user-select: none;
 }
 
 /* Efek mengambang saat disentuh / hover */
@@ -1419,3 +1427,20 @@ tbody tr:nth-child(10) { animation-delay: 0.29s; }
 .status-pill.sakit.active     { background: #0ea5e9; color: #fff; border-color: #0ea5e9; box-shadow: 0 0 12px rgba(14, 165, 233, 0.5); }
 .status-pill.izin.active      { background: #8b5cf6; color: #fff; border-color: #8b5cf6; box-shadow: 0 0 12px rgba(139, 92, 246, 0.5); }
 .status-pill.alfa.active      { background: #ef4444; color: #fff; border-color: #ef4444; box-shadow: 0 0 12px rgba(239, 68, 68, 0.5); }
+
+/* Aturan Responsif: Desktop tampil kata penuh, HP tampil inisial */
+.status-pill .label-short { display: none; }
+.status-pill .label-full  { display: inline; }
+
+@media (max-width: 768px) {
+  .status-pills {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .status-pill {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  .status-pill .label-full  { display: none; }
+  .status-pill .label-short { display: inline; }
+}
