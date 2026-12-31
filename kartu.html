@@ -159,6 +159,49 @@
       .grid { grid-template-columns: repeat(2, 8.6cm); gap: 0.35cm; padding: 0.5cm; }
       .card { border: 1px dashed #334155; }
     }
+  /* === UPGRADE TAMPILAN LAYAR & ANIMASI KARTU.HTML === */
+    button, .btn-back {
+      border-radius: 999px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    button:hover, .btn-back:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.1);
+      box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35);
+    }
+
+    .btn-print:hover {
+      box-shadow: 0 6px 18px rgba(245, 197, 66, 0.5);
+    }
+
+    /* Efek kartu mengambang & glowing saat dipreview di layar */
+    .card {
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      animation: cardFadeIn 0.35s ease-out;
+    }
+
+    .card:hover {
+      transform: translateY(-6px) scale(1.02);
+      border-color: #f5c542;
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.6), 0 0 18px rgba(245, 197, 66, 0.35);
+    }
+
+    @keyframes cardFadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Tetap tajam, datar & presisi saat dicetak / simpan PDF */
+    @media print {
+      .card, .card:hover, button, .btn-back {
+        animation: none !important;
+        transition: none !important;
+        box-shadow: none !important;
+        transform: none !important;
+      }
+    }  
   </style>
 </head>
 <body>
