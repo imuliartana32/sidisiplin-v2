@@ -1574,6 +1574,30 @@
     }
   }
 
+function updateAttSummary() {
+    const inputs = document.querySelectorAll('#attTableBody .att-status');
+    const counts = { HADIR: 0, TERLAMBAT: 0, SAKIT: 0, IZIN: 0, ALPA: 0 };
+    inputs.forEach(function(inp) {
+      const val = (inp.value || 'HADIR').toUpperCase();
+      if (counts[val] !== undefined) counts[val]++;
+    });
+    document.getElementById('cntHadir').textContent = counts.HADIR;
+    document.getElementById('cntTerlambat').textContent = counts.TERLAMBAT;
+    document.getElementById('cntSakit').textContent = counts.SAKIT;
+    document.getElementById('cntIzin').textContent = counts.IZIN;
+    document.getElementById('cntAlpa').textContent = counts.ALPA;
+
+    const bar = document.getElementById('attLiveSummary');
+    if (bar) bar.style.display = inputs.length ? 'flex' : 'none';
+  }
+
+  function setSemuaHadir() {
+    document.querySelectorAll('#attTableBody tr').forEach(function(row) {
+      const btnHadir = row.querySelector('.status-pill.hadir');
+      if (btnHadir) pilihStatus(btnHadir);
+    });
+  }
+  
 function pilihStatus(btn) {
     const cell = btn.closest('td');
     const status = btn.getAttribute('data-status');
@@ -1585,6 +1609,7 @@ function pilihStatus(btn) {
     if (hiddenInput) {
       hiddenInput.value = status;
     }
+  updateAttSummary();
   }
 
   function renderAttendanceTable() {
