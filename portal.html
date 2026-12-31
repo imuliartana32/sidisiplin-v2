@@ -704,7 +704,7 @@ input:focus {
   const bgMusic = document.getElementById('bgMusic');
   const musicBtn = document.getElementById('musicToggle');
   const musicLabel = document.getElementById('musicLabel');
-  bgMusic.volume = 0.3; // Volume lembut 30% agar tidak mengejutkan
+  bgMusic.volume = 0.3; // Volume lembut 30%
 
   function updateMusicUI(isPlaying) {
     musicBtn.classList.toggle('playing', isPlaying);
@@ -720,14 +720,19 @@ input:focus {
     }
   }
 
-  // Otomatis mencoba memutar saat pengguna pertama kali klik/sentuh halaman
-  function autoStartMusic() {
+  // Panggil fungsi ini saat login berhasil
+  function startMusicOnLogin() {
     if (bgMusic.paused) {
       bgMusic.play().then(() => updateMusicUI(true)).catch(() => {});
     }
-    document.removeEventListener('click', autoStartMusic);
   }
-  document.addEventListener('click', autoStartMusic);
+
+  // Panggil fungsi ini saat pengguna klik tombol Keluar / Logout
+  function stopMusicOnLogout() {
+    bgMusic.pause();
+    bgMusic.currentTime = 0;
+    updateMusicUI(false);
+  }
 </script>
 </body>
 </html>
