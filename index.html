@@ -1562,6 +1562,19 @@
     }
   }
 
+function pilihStatus(btn) {
+    const cell = btn.closest('td');
+    const status = btn.getAttribute('data-status');
+    cell.querySelectorAll('.status-pill').forEach(function(p) {
+      p.classList.remove('active');
+    });
+    btn.classList.add('active');
+    const hiddenInput = cell.querySelector('.att-status');
+    if (hiddenInput) {
+      hiddenInput.value = status;
+    }
+  }
+
   function renderAttendanceTable() {
     const classId = (document.getElementById('attClass')?.value || '').trim();
     const tbody = document.getElementById('attTableBody');
@@ -1574,7 +1587,20 @@
       return;
     }
     tbody.innerHTML = list.map(function(s) {
-      return '<tr data-student-id="' + s.student_id + '"><td><strong>' + s.full_name + '</strong></td><td><select class="form-control att-status" style="min-width:140px;"><option value="HADIR" selected>HADIR</option><option value="SAKIT">SAKIT</option><option value="IZIN">IZIN</option><option value="ALPA">ALPA</option><option value="TERLAMBAT">TERLAMBAT</option></select></td><td><input type="text" class="form-control att-notes" placeholder="Catatan (opsional)"></td></tr>';
+      return '<tr data-student-id="' + s.student_id + '">' +
+        '<td><strong>' + s.full_name + '</strong></td>' +
+        '<td>' +
+          '<input type="hidden" class="att-status" value="HADIR">' +
+          '<div class="status-pills">' +
+            '<button type="button" class="status-pill hadir active" data-status="HADIR" title="Hadir" onclick="pilihStatus(this)"><span class="label-full">Hadir</span><span class="label-short">H</span></button>' +
+            '<button type="button" class="status-pill terlambat" data-status="TERLAMBAT" title="Terlambat" onclick="pilihStatus(this)"><span class="label-full">Terlambat</span><span class="label-short">T</span></button>' +
+            '<button type="button" class="status-pill sakit" data-status="SAKIT" title="Sakit" onclick="pilihStatus(this)"><span class="label-full">Sakit</span><span class="label-short">S</span></button>' +
+            '<button type="button" class="status-pill izin" data-status="IZIN" title="Izin" onclick="pilihStatus(this)"><span class="label-full">Izin</span><span class="label-short">I</span></button>' +
+            '<button type="button" class="status-pill alfa" data-status="ALPA" title="Alpa" onclick="pilihStatus(this)"><span class="label-full">Alpa</span><span class="label-short">A</span></button>' +
+          '</div>' +
+        '</td>' +
+        '<td><input type="text" class="form-control att-notes" placeholder="Catatan (opsional)"></td>' +
+      '</tr>';
     }).join('');
   }
 
