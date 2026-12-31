@@ -591,6 +591,7 @@ input:focus {
           return;
         }
         renderReport(res);
+        startMusicOnLogin();
       } catch (e) {
         err.textContent = 'Terjadi kesalahan server: ' + e.message;
         err.style.display = 'block';
@@ -677,6 +678,7 @@ input:focus {
       document.getElementById('inpNisn').value = '';
       document.getElementById('reportView').style.display = 'none';
       document.getElementById('loginView').style.display = 'block';
+      stopMusicOnLogout();
     }
   // Auto-buka rekap dari scan QR Code (Opsi A - tanpa password)
   window.addEventListener('DOMContentLoaded', function() {
