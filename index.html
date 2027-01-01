@@ -583,11 +583,7 @@
               </div>
               <div class="form-group">
                 <label>Tahun Pelajaran</label>
-                <select id="recap-sem-year" class="form-control">
-                  <option value="2026/2027">2026/2027</option>
-                  <option value="2027/2028">2027/2028</option>
-                  <option value="2028/2029">2028/2029</option>
-                </select>
+                <select id="recap-sem-year" class="form-control"></select>
               </div>
               <div class="form-group" style="display:flex; align-items:flex-end;">
                 <button type="button" class="btn-3d gold" style="width:100%;" onclick="runAttendanceRecap('semester')">🔍 Tampilkan</button>
@@ -696,11 +692,7 @@
               </div>
               <div class="form-group">
                 <label>Tahun Pelajaran</label>
-                <select id="vrecap-sem-year" class="form-control">
-                  <option value="2026/2027">2026/2027</option>
-                  <option value="2027/2028">2027/2028</option>
-                  <option value="2028/2029">2028/2029</option>
-                </select>
+                <select id="vrecap-sem-year" class="form-control"></select>
               </div>
               <div class="form-group" style="display:flex; align-items:flex-end;">
                 <button type="button" class="btn-3d gold" style="width:100%;" onclick="runViolationRecap('semester')">🔍 Tampilkan</button>
@@ -834,7 +826,7 @@
           <div id="waPreviewBox" class="preview-box" style="display:none;">
             <div class="form-group"><label>Pratinjau Pesan (Bisa Diedit Sebelum Dikirim)</label><textarea id="waDraftText" class="form-control" rows="6"></textarea></div>
             <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-              <a id="waOpenLink" href="#" target="_blank" class="btn-3d gold" style="text-decoration:none;">🚀 Buka WhatsApp (wa.me)</a>
+              <a id="waOpenLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-3d gold" style="text-decoration:none;">🚀 Buka WhatsApp (wa.me)</a>
               <button type="button" class="btn-3d" onclick="confirmWaResult('TERKIRIM')">✅ Konfirmasi Terkirim</button>
               <button type="button" class="btn-3d danger" onclick="confirmWaResult('BATAL_ATAU_GAGAL')">❌ Batal / Gagal</button>
             </div>
@@ -1021,24 +1013,57 @@
 
 <script>
   // === KONFIGURASI API GOOGLE APPS SCRIPT V2 ===
-  // Ganti URL di bawah ini dengan URL Web App Deployment (/exec) dari Apps Script Code.gs kamu
   const API_URL = "https://script.google.com/macros/s/AKfycbxL-0xPhnWfSmjz8tRTsEk4IYX5zGkftiZqXVry373oQ3tK5iAd-o-QFVssswweEzlR/exec";
+
+  // === HELPER KEAMANAN (XSS & CSV FORMULA INJECTION) ===
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeCsvCell(value) {
+    let s = String(value ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) {
+      s = "'" + s;
+    }
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+
   async function callApi(action, payload = {}) {
     const res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(Object.assign({ action: action }, payload))
     });
-    return await res.json();
+    if (!res.ok) {
+      throw new Error('HTTP ' + res.status + ' dari server.');
+    }
+    const text = await res.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      throw new Error('Respons server bukan JSON yang valid.');
+    }
+    if (data && typeof data.success === 'undefined' && typeof data.ok !== 'undefined') {
+      data.success = Boolean(data.ok);
+    }
+    return data;
   }
 
   const SESSION_KEY = 'sidisiplin_session_token';
   const THEME_KEY = 'sidisiplin_theme';
   let masterData = { classes: [], students: [], violationTypes: [], violationDetails: [], parentContacts: [] };
+  let currentUserRole = '';
   let currentWaContactId = '';
   let dashCharts = {};
   let lastRecapData = null;
   let lastViolationsData = [];
+  let lastViolRecapData = null;
 
   (function initTheme() {
     document.documentElement.setAttribute('data-theme', localStorage.getItem(THEME_KEY) || 'dark');
@@ -1052,11 +1077,12 @@
   (async function loadLogos() {
     try {
       const logos = await callApi('getAppLogos');
-      if (logos && logos.aplikasi) {
+      if (logos && logos.aplikasi && /^https?:\/\//i.test(String(logos.aplikasi))) {
+        const safeUrl = escapeHtml(logos.aplikasi);
         const loginEl = document.getElementById('loginLogoContainer');
         const sideEl = document.getElementById('sidebarLogoContainer');
-        if (loginEl) loginEl.innerHTML = '<img src="' + logos.aplikasi + '" style="width:100%; height:100%; object-fit:contain; border-radius:inherit;">';
-        if (sideEl) sideEl.innerHTML = '<img src="' + logos.aplikasi + '" style="width:100%; height:100%; object-fit:contain; border-radius:inherit;">';
+        if (loginEl) loginEl.innerHTML = '<img src="' + safeUrl + '" style="width:100%; height:100%; object-fit:contain; border-radius:inherit;">';
+        if (sideEl) sideEl.innerHTML = '<img src="' + safeUrl + '" style="width:100%; height:100%; object-fit:contain; border-radius:inherit;">';
       }
     } catch (e) {}
   })();
@@ -1073,17 +1099,85 @@
     if (window.innerWidth <= 768) sb.classList.toggle('open');
     else sb.classList.toggle('collapsed');
   }
-  function showToast(msg, isError) {
+
+  // === TOAST TUNGGAL (Kompatibel boolean & string, aman XSS) ===
+  let toastTimer = null;
+  function showToast(message, typeOrIsError, duration = 4000) {
+    let type = 'info';
+    if (typeof typeOrIsError === 'boolean') {
+      type = typeOrIsError ? 'error' : 'success';
+    } else if (typeOrIsError === 'success' || typeOrIsError === 'error' || typeOrIsError === 'warning' || typeOrIsError === 'info') {
+      type = typeOrIsError;
+    }
+
     const el = document.getElementById('globalToast');
-    el.textContent = msg;
-    el.className = 'toast-msg ' + (isError ? 'err' : 'ok');
-    setTimeout(function() { el.className = 'toast-msg'; }, 6000);
+    if (el) {
+      const icon = type === 'success' ? '✅ ' : type === 'error' ? '❌ ' : type === 'warning' ? '⚠️ ' : 'ℹ️ ';
+      el.textContent = icon + String(message ?? '');
+      el.className = 'toast-msg ' + (type === 'error' ? 'err' : 'ok');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() { el.className = 'toast-msg'; }, duration);
+    }
   }
+
   function showLoginError(msg) {
     const el = document.getElementById('loginAlert');
-    el.textContent = msg;
+    el.textContent = String(msg ?? '');
     el.style.display = 'block';
   }
+
+  // === EVENT DELEGATION GLOBAL UNTUK TOMBOL AKSI TABEL ===
+  document.addEventListener('click', function(e) {
+    const btnEditStd = e.target.closest('.js-edit-student');
+    if (btnEditStd) {
+      startEditStudent(btnEditStd.dataset.id);
+      return;
+    }
+    const btnDelStd = e.target.closest('.js-delete-student');
+    if (btnDelStd) {
+      confirmDeleteStudent(btnDelStd.dataset.id, btnDelStd.dataset.name);
+      return;
+    }
+    const btnEditVio = e.target.closest('.js-edit-vio');
+    if (btnEditVio) {
+      promptEditViolation(btnEditVio.dataset.id, btnEditVio.dataset.date, btnEditVio.dataset.notes);
+      return;
+    }
+    const btnDelVio = e.target.closest('.js-delete-vio');
+    if (btnDelVio) {
+      confirmDeleteViolation(btnDelVio.dataset.id, btnDelVio.dataset.code);
+      return;
+    }
+    const btnEditAtt = e.target.closest('.js-edit-att');
+    if (btnEditAtt) {
+      promptEditAttendance(btnEditAtt.dataset.mode, btnEditAtt.dataset.date, btnEditAtt.dataset.studentId, btnEditAtt.dataset.status, btnEditAtt.dataset.notes);
+      return;
+    }
+    const btnDelAtt = e.target.closest('.js-delete-att');
+    if (btnDelAtt) {
+      confirmDeleteAttendance(btnDelAtt.dataset.mode, btnDelAtt.dataset.date, btnDelAtt.dataset.studentId, btnDelAtt.dataset.name);
+      return;
+    }
+    const btnEditVt = e.target.closest('.js-edit-vt');
+    if (btnEditVt) {
+      editVioType(btnEditVt.dataset.code);
+      return;
+    }
+    const btnDelVt = e.target.closest('.js-delete-vt');
+    if (btnDelVt) {
+      removeVioType(btnDelVt.dataset.code);
+      return;
+    }
+    const btnEditVd = e.target.closest('.js-edit-vd');
+    if (btnEditVd) {
+      editVioDetail(btnEditVd.dataset.code);
+      return;
+    }
+    const btnDelVd = e.target.closest('.js-delete-vd');
+    if (btnDelVd) {
+      removeVioDetail(btnDelVd.dataset.code);
+    }
+  });
 
   function playLoginTransition(token, userName) {
     const splash = document.getElementById('splashOverlay');
@@ -1154,6 +1248,7 @@
   function handleLogout() {
     const token = getToken();
     stopQrScanner();
+    currentUserRole = '';
     localStorage.removeItem(SESSION_KEY);
     if (typeof setupAdminMusic === 'function') setupAdminMusic('');
     document.getElementById('appShell').style.display = 'none';
@@ -1179,22 +1274,22 @@
   }
 
   function buildMenu(permissions) {
-  const items = [
-    { id: 'dashboard', label: 'Dashboard', icon: '<i class="fa-solid fa-house" style="width:18px;text-align:center;"></i>', perm: 'DASHBOARD_VIEW', active: true },
-    { id: 'attendance', label: 'Presensi Siswa', icon: '<i class="fa-solid fa-square-check" style="width:18px;text-align:center;"></i>', perm: 'ATTENDANCE_MANAGE' },
-    { id: 'rekap-presensi', label: 'Rekap Presensi Siswa', icon: '<i class="fa-solid fa-chart-column" style="width:18px;text-align:center;"></i>', perm: 'ATTENDANCE_VIEW' },
-    { id: 'violations', label: 'Pelanggaran', icon: '<i class="fa-solid fa-triangle-exclamation" style="width:18px;text-align:center;"></i>', perm: 'VIOLATIONS_MANAGE' },
-    { id: 'rekap-pelanggaran', label: 'Rekap Pelanggaran Siswa', icon: '<i class="fa-solid fa-chart-pie" style="width:18px;text-align:center;"></i>', perm: 'VIOLATIONS_MANAGE' },
-    { id: 'profile', label: 'Profil & PDF', icon: '<i class="fa-solid fa-user" style="width:18px;text-align:center;"></i>', perm: 'STUDENTS_VIEW' },
-    { id: 'bk', label: 'Guru BK', icon: '<i class="fa-solid fa-chalkboard-user" style="width:18px;text-align:center;"></i>', perm: 'BK_MANAGE' },
-    { id: 'kesiswaan', label: 'Kesiswaan', icon: '<i class="fa-solid fa-building-columns" style="width:18px;text-align:center;"></i>', perm: 'KESISWAAN_MANAGE' },
-    { id: 'whatsapp', label: 'WhatsApp Ortu', icon: '<i class="fa-brands fa-whatsapp" style="width:18px;text-align:center;"></i>', perm: 'WA_SEND' },
-    { id: 'agenda', label: 'Agenda', icon: '<i class="fa-solid fa-calendar-days" style="width:18px;text-align:center;"></i>', perm: 'DASHBOARD_VIEW' },
-    { id: 'master', label: 'Data Siswa', icon: '<i class="fa-solid fa-users" style="width:18px;text-align:center;"></i>', perm: 'STUDENTS_MANAGE' },
-    { id: 'kartu-qr', label: 'Cetak Kartu QR', icon: '<i class="fa-solid fa-id-card" style="width:18px;text-align:center;"></i>', perm: 'STUDENTS_MANAGE', href: 'kartu.html' },
-    { id: 'master-vio', label: 'Master Pelanggaran', icon: '<i class="fa-solid fa-sliders" style="width:18px;text-align:center;"></i>', perm: 'USERS_MANAGE' },
-    { id: 'admin', label: 'Admin & Backup', icon: '<i class="fa-solid fa-shield-halved" style="width:18px;text-align:center;"></i>', perm: 'USERS_MANAGE' }
-  ];
+    const items = [
+      { id: 'dashboard', label: 'Dashboard', icon: '<i class="fa-solid fa-house" style="width:18px;text-align:center;"></i>', perm: 'DASHBOARD_VIEW', active: true },
+      { id: 'attendance', label: 'Presensi Siswa', icon: '<i class="fa-solid fa-square-check" style="width:18px;text-align:center;"></i>', perm: 'ATTENDANCE_MANAGE' },
+      { id: 'rekap-presensi', label: 'Rekap Presensi Siswa', icon: '<i class="fa-solid fa-chart-column" style="width:18px;text-align:center;"></i>', perm: 'ATTENDANCE_VIEW' },
+      { id: 'violations', label: 'Pelanggaran', icon: '<i class="fa-solid fa-triangle-exclamation" style="width:18px;text-align:center;"></i>', perm: 'VIOLATIONS_MANAGE' },
+      { id: 'rekap-pelanggaran', label: 'Rekap Pelanggaran Siswa', icon: '<i class="fa-solid fa-chart-pie" style="width:18px;text-align:center;"></i>', perm: 'VIOLATIONS_MANAGE' },
+      { id: 'profile', label: 'Profil & PDF', icon: '<i class="fa-solid fa-user" style="width:18px;text-align:center;"></i>', perm: 'STUDENTS_VIEW' },
+      { id: 'bk', label: 'Guru BK', icon: '<i class="fa-solid fa-chalkboard-user" style="width:18px;text-align:center;"></i>', perm: 'BK_MANAGE' },
+      { id: 'kesiswaan', label: 'Kesiswaan', icon: '<i class="fa-solid fa-building-columns" style="width:18px;text-align:center;"></i>', perm: 'KESISWAAN_MANAGE' },
+      { id: 'whatsapp', label: 'WhatsApp Ortu', icon: '<i class="fa-brands fa-whatsapp" style="width:18px;text-align:center;"></i>', perm: 'WA_SEND' },
+      { id: 'agenda', label: 'Agenda', icon: '<i class="fa-solid fa-calendar-days" style="width:18px;text-align:center;"></i>', perm: 'DASHBOARD_VIEW' },
+      { id: 'master', label: 'Data Siswa', icon: '<i class="fa-solid fa-users" style="width:18px;text-align:center;"></i>', perm: 'STUDENTS_MANAGE' },
+      { id: 'kartu-qr', label: 'Cetak Kartu QR', icon: '<i class="fa-solid fa-id-card" style="width:18px;text-align:center;"></i>', perm: 'STUDENTS_MANAGE', href: 'kartu.html' },
+      { id: 'master-vio', label: 'Master Pelanggaran', icon: '<i class="fa-solid fa-sliders" style="width:18px;text-align:center;"></i>', perm: 'USERS_MANAGE' },
+      { id: 'admin', label: 'Admin & Backup', icon: '<i class="fa-solid fa-shield-halved" style="width:18px;text-align:center;"></i>', perm: 'USERS_MANAGE' }
+    ];
     const ul = document.getElementById('navMenu');
     ul.innerHTML = '';
     items.forEach(function(item) {
@@ -1204,10 +1299,10 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'nav-link' + (item.active ? ' active' : '');
-        btn.innerHTML = '<span>' + item.icon + '</span><span>' + item.label + '</span>';
+        btn.innerHTML = '<span>' + item.icon + '</span><span>' + escapeHtml(item.label) + '</span>';
         btn.onclick = function() {
           if (item.href) {
-            window.open(item.href, '_blank');
+            window.open(item.href, '_blank', 'noopener,noreferrer');
             return;
           }
           switchView(item.id, item.label, btn);
@@ -1225,6 +1320,7 @@
     try {
       const res = await callApi('getDashboardSummary', { token: tk });
       if (!res || !res.success) {
+        currentUserRole = '';
         localStorage.removeItem(SESSION_KEY);
         document.getElementById('appShell').style.display = 'none';
         document.getElementById('loginView').style.display = 'flex';
@@ -1233,8 +1329,9 @@
       document.getElementById('loginView').style.display = 'none';
       document.getElementById('appShell').style.display = 'flex';
       if (res.user) {
-        document.getElementById('welcomeText').textContent = 'Selamat Datang, ' + res.user.full_name;
-        document.getElementById('userRoleBadge').textContent = res.user.role;
+        currentUserRole = String(res.user.role || '').trim().toUpperCase();
+        document.getElementById('welcomeText').textContent = 'Selamat Datang, ' + (res.user.full_name || '');
+        document.getElementById('userRoleBadge').textContent = res.user.role || '-';
         buildMenu(res.user.permissions || []);
       }
       if (res.activePeriod) document.getElementById('periodText').textContent = 'Tahun Pelajaran Aktif: ' + res.activePeriod;
@@ -1253,7 +1350,8 @@
       renderDashboardAnalytics(res);
       loadMasterBundle();
     } catch (err) {
-      if (alertBody) alertBody.innerHTML = '<tr><td colspan="4" style="color:#ef4444;">Error server: ' + err.message + '</td></tr>';
+      if (alertBody) alertBody.innerHTML = '<tr><td colspan="4" style="color:#ef4444;">Error server: ' + escapeHtml(err.message) + '</td></tr>';
+      currentUserRole = '';
       localStorage.removeItem(SESSION_KEY);
       document.getElementById('appShell').style.display = 'none';
       document.getElementById('loginView').style.display = 'flex';
@@ -1271,11 +1369,11 @@
     if (elPctM) elPctM.textContent = (attMonth.pct || 0) + '% Hadir';
     const makeBadges = function(obj) {
       return [
-        '<span style="color:#10b981;">● Hadir: <b>' + (obj.HADIR || 0) + '</b></span>',
-        '<span style="color:#3b82f6;">● Sakit: <b>' + (obj.SAKIT || 0) + '</b></span>',
-        '<span style="color:#f59e0b;">● Izin: <b>' + (obj.IZIN || 0) + '</b></span>',
-        '<span style="color:#ef4444;">● Alpa: <b>' + (obj.ALPA || 0) + '</b></span>',
-        '<span style="color:#a855f7;">● Terlambat: <b>' + (obj.TERLAMBAT || 0) + '</b></span>'
+        '<span style="color:#10b981;">● Hadir: <b>' + escapeHtml(obj.HADIR || 0) + '</b></span>',
+        '<span style="color:#3b82f6;">● Sakit: <b>' + escapeHtml(obj.SAKIT || 0) + '</b></span>',
+        '<span style="color:#f59e0b;">● Izin: <b>' + escapeHtml(obj.IZIN || 0) + '</b></span>',
+        '<span style="color:#ef4444;">● Alpa: <b>' + escapeHtml(obj.ALPA || 0) + '</b></span>',
+        '<span style="color:#a855f7;">● Terlambat: <b>' + escapeHtml(obj.TERLAMBAT || 0) + '</b></span>'
       ].join('');
     };
     const bT = document.getElementById('dashAttTodayBadges');
@@ -1393,7 +1491,7 @@
       if (!alertToday.length) alertBody.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);">Tidak ada siswa Alpa atau Terlambat hari ini.</td></tr>';
       else alertBody.innerHTML = alertToday.map(function(a) {
         const badgeColor = a.status === 'ALPA' ? '#ef4444' : '#a855f7';
-        return '<tr><td>' + a.name + '</td><td>' + a.className + '</td><td><span style="background:' + badgeColor + ';color:#fff;padding:2px 8px;border-radius:99px;font-size:0.75rem;">' + a.status + '</span></td><td>' + (a.notes || '-') + '</td></tr>';
+        return '<tr><td>' + escapeHtml(a.name) + '</td><td>' + escapeHtml(a.className) + '</td><td><span style="background:' + badgeColor + ';color:#fff;padding:2px 8px;border-radius:99px;font-size:0.75rem;">' + escapeHtml(a.status) + '</span></td><td>' + escapeHtml(a.notes || '-') + '</td></tr>';
       }).join('');
     }
     const elVC = document.getElementById('dashVioMonthCount');
@@ -1419,7 +1517,7 @@
     if (l5Body) {
       if (!latest5.length) l5Body.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);">Belum ada data pelanggaran.</td></tr>';
       else l5Body.innerHTML = latest5.map(function(v) {
-        return '<tr><td style="white-space:nowrap;">' + v.date + '</td><td>' + v.name + '</td><td>' + v.className + '</td><td>' + v.description + '</td><td style="font-weight:700;color:#f59e0b;">' + v.points + '</td></tr>';
+        return '<tr><td style="white-space:nowrap;">' + escapeHtml(v.date) + '</td><td>' + escapeHtml(v.name) + '</td><td>' + escapeHtml(v.className) + '</td><td>' + escapeHtml(v.description) + '</td><td style="font-weight:700;color:#f59e0b;">' + escapeHtml(v.points) + '</td></tr>';
       }).join('');
     }
     const top5 = vio.top5Students || [];
@@ -1427,7 +1525,7 @@
     if (t5Body) {
       if (!top5.length) t5Body.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);">Belum ada data pelanggaran.</td></tr>';
       else t5Body.innerHTML = top5.map(function(s) {
-        return '<tr><td>' + s.name + '</td><td>' + s.className + '</td><td>' + s.count + 'x</td><td style="font-weight:700;color:#ef4444;">' + s.totalPoints + '</td></tr>';
+        return '<tr><td>' + escapeHtml(s.name) + '</td><td>' + escapeHtml(s.className) + '</td><td>' + escapeHtml(s.count) + 'x</td><td style="font-weight:700;color:#ef4444;">' + escapeHtml(s.totalPoints) + '</td></tr>';
       }).join('');
     }
   }
@@ -1462,21 +1560,28 @@
     ['stdClass', 'attClass', 'vioClass'].forEach(function(id) {
       const sel = document.getElementById(id);
       if (!sel) return;
-      sel.innerHTML = (masterData.classes || []).map(function(c) { return '<option value="' + c.class_id + '">' + c.class_name + '</option>'; }).join('');
+      sel.innerHTML = (masterData.classes || []).map(function(c) {
+        return '<option value="' + escapeHtml(c.class_id) + '">' + escapeHtml(c.class_name) + '</option>';
+      }).join('');
     });
     const fCls = document.getElementById('filterStudentClass');
     if (fCls) {
       const prev = fCls.value;
-      fCls.innerHTML = '<option value="">Semua Kelas</option>' + (masterData.classes || []).map(function(c) { return '<option value="' + c.class_id + '">' + c.class_name + '</option>'; }).join('');
+      fCls.innerHTML = '<option value="">Semua Kelas</option>' + (masterData.classes || []).map(function(c) {
+        return '<option value="' + escapeHtml(c.class_id) + '">' + escapeHtml(c.class_name) + '</option>';
+      }).join('');
       if (prev) fCls.value = prev;
     }
     renderAttendanceTable();
     filterStudentsForViolation();
     initRecapFilters();
+    initViolRecapFilters();
   }
   function populateWaStudents() {
     const list = (masterData && Array.isArray(masterData.students)) ? masterData.students : [];
-    const opts = list.map(function(s) { return '<option value="' + s.student_id + '">' + s.full_name + ' (' + getClassName(s.class_id) + ')</option>'; }).join('');
+    const opts = list.map(function(s) {
+      return '<option value="' + escapeHtml(s.student_id) + '">' + escapeHtml(s.full_name) + ' (' + escapeHtml(getClassName(s.class_id)) + ')</option>';
+    }).join('');
     ['waStudent', 'profStudent', 'bkStudent', 'saStudent'].forEach(function(id) {
       const sel = document.getElementById(id);
       if (sel) sel.innerHTML = opts;
@@ -1502,11 +1607,21 @@
         return;
       }
       tbody.innerHTML = list.map(function(s) {
-        const safeName = encodeURIComponent(String(s.full_name || ''));
-        return '<tr><td><span class="info-chip">' + (s.student_id || '-') + '</span></td><td><strong>' + (s.full_name || '-') + '</strong></td><td>' + getClassName(s.class_id) + '</td><td>' + (s.gender || '-') + '</td><td>' + (s.nis || '-') + '</td><td>' + (s.status || 'AKTIF') + '</td><td><div style="display:flex; gap:6px; flex-wrap:nowrap;"><button type="button" class="btn-3d" style="padding:5px 10px; font-size:0.75rem;" onclick="startEditStudent(\'' + s.student_id + '\')">✏️ Edit</button><button type="button" class="btn-3d danger" style="padding:5px 10px; font-size:0.75rem;" onclick="confirmDeleteStudent(\'' + s.student_id + '\', decodeURIComponent(\'' + safeName + '\'))">🗑️ Hapus</button></div></td></tr>';
+        return '<tr>' +
+          '<td><span class="info-chip">' + escapeHtml(s.student_id || '-') + '</span></td>' +
+          '<td><strong>' + escapeHtml(s.full_name || '-') + '</strong></td>' +
+          '<td>' + escapeHtml(getClassName(s.class_id)) + '</td>' +
+          '<td>' + escapeHtml(s.gender || '-') + '</td>' +
+          '<td>' + escapeHtml(s.nis || '-') + '</td>' +
+          '<td>' + escapeHtml(s.status || 'AKTIF') + '</td>' +
+          '<td><div style="display:flex; gap:6px; flex-wrap:nowrap;">' +
+            '<button type="button" class="btn-3d js-edit-student" data-id="' + escapeHtml(s.student_id) + '" style="padding:5px 10px; font-size:0.75rem;">✏️ Edit</button>' +
+            '<button type="button" class="btn-3d danger js-delete-student" data-id="' + escapeHtml(s.student_id) + '" data-name="' + escapeHtml(s.full_name || '') + '" style="padding:5px 10px; font-size:0.75rem;">🗑️ Hapus</button>' +
+          '</div></td>' +
+        '</tr>';
       }).join('');
     } catch (err) {
-      tbody.innerHTML = '<tr><td colspan="7" style="color:#fca5a5;">Error render tabel: ' + err.message + '</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="color:#fca5a5;">Error render tabel: ' + escapeHtml(err.message) + '</td></tr>';
     }
   }
 
@@ -1570,12 +1685,12 @@
     if (!masterData.students.length) return showToast('Tidak ada data siswa untuk diexport.', true);
     const headers = ['ID_SISWA', 'NAMA_LENGKAP', 'KELAS', 'JK', 'NIS', 'STATUS'];
     const rows = masterData.students.map(function(s) {
-      return [s.student_id, '"' + String(s.full_name || '').replace(/"/g, '""') + '"', getClassName(s.class_id), s.gender, s.nis || '', s.status].join(',');
+      return [sanitizeCsvCell(s.student_id), sanitizeCsvCell(s.full_name), sanitizeCsvCell(getClassName(s.class_id)), sanitizeCsvCell(s.gender), sanitizeCsvCell(s.nis || ''), sanitizeCsvCell(s.status)].join(',');
     });
-    const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'Data_Siswa_SIDISIPLIN_SPENTAP.csv'; a.click(); URL.revokeObjectURL(url);
-    showToast('✅ File CSV berhasil didownload!', false);
+    showToast('File CSV berhasil didownload!', false);
   }
   function downloadCsvTemplate() {
     const sample = 'NAMA_LENGKAP,KELAS,JK,NIS,NAMA_ORTU,WA_ORTU\nI Putu Adi Saputra,VIIA,L,12346,I Made Budi,081234567890\n';
@@ -1596,7 +1711,7 @@
         if (!cols[0]) continue;
         parsedRows.push({ full_name: cols[0] || '', class_name: cols[1] || '', gender: cols[2] || 'L', nis: cols[3] || '', parent_name: cols[4] || '', whatsapp_number: cols[5] || '' });
       }
-      showToast('⏳ Mengimport ' + parsedRows.length + ' siswa...', false);
+      showToast('Mengimport ' + parsedRows.length + ' siswa...', 'info');
       try {
         const res = await callApi('importStudentsBulk', { token: getToken(), rows: parsedRows });
         showToast(res.message, !res.success);
@@ -1668,7 +1783,7 @@
 
     const statusSel = document.getElementById('qrStatusSelect')?.value || 'HADIR';
     const resultBox = document.getElementById('qrScanResult');
-    resultBox.innerHTML = '⏳ Memproses kode <b>' + decodedText + '</b>...';
+    resultBox.innerHTML = '⏳ Memproses kode <b>' + escapeHtml(decodedText) + '</b>...';
 
     try {
       const res = await callApi('saveQrAttendance', {
@@ -1677,19 +1792,19 @@
         status: statusSel
       });
       if (res && res.success) {
-        resultBox.innerHTML = '<div style="color:#4ade80; font-weight:700;">' + res.message + '</div>';
+        resultBox.innerHTML = '<div style="color:#4ade80; font-weight:700;">' + escapeHtml(res.message) + '</div>';
         showToast(res.message, false);
         loadDashboard(getToken());
       } else {
-        resultBox.innerHTML = '<div style="color:#fbbf24; font-weight:700;">' + (res ? res.message : 'Gagal.') + '</div>';
+        resultBox.innerHTML = '<div style="color:#fbbf24; font-weight:700;">' + escapeHtml(res ? res.message : 'Gagal.') + '</div>';
         showToast(res ? res.message : 'Gagal memproses QR.', true);
       }
     } catch (err) {
-      resultBox.innerHTML = '<div style="color:#f87171;">Error koneksi: ' + err.message + '</div>';
+      resultBox.innerHTML = '<div style="color:#f87171;">Error koneksi: ' + escapeHtml(err.message) + '</div>';
     }
   }
 
-function updateAttSummary() {
+  function updateAttSummary() {
     const inputs = document.querySelectorAll('#attTableBody .att-status');
     const counts = { HADIR: 0, TERLAMBAT: 0, SAKIT: 0, IZIN: 0, ALPA: 0 };
     inputs.forEach(function(inp) {
@@ -1712,8 +1827,8 @@ function updateAttSummary() {
       if (btnHadir) pilihStatus(btnHadir);
     });
   }
-  
-function pilihStatus(btn) {
+
+  function pilihStatus(btn) {
     const cell = btn.closest('td');
     const status = btn.getAttribute('data-status');
     cell.querySelectorAll('.status-pill').forEach(function(p) {
@@ -1724,7 +1839,7 @@ function pilihStatus(btn) {
     if (hiddenInput) {
       hiddenInput.value = status;
     }
-  updateAttSummary();
+    updateAttSummary();
   }
 
   function renderAttendanceTable() {
@@ -1739,8 +1854,8 @@ function pilihStatus(btn) {
       return;
     }
     tbody.innerHTML = list.map(function(s) {
-      return '<tr data-student-id="' + s.student_id + '">' +
-        '<td><strong>' + s.full_name + '</strong></td>' +
+      return '<tr data-student-id="' + escapeHtml(s.student_id) + '">' +
+        '<td><strong>' + escapeHtml(s.full_name) + '</strong></td>' +
         '<td>' +
           '<input type="hidden" class="att-status" value="HADIR">' +
           '<div class="status-pills">' +
@@ -1770,10 +1885,10 @@ function pilihStatus(btn) {
       records.push({ student_id: studentId, studentId: studentId, status: tr.querySelector('.att-status')?.value || 'HADIR', notes: (tr.querySelector('.att-notes')?.value || '').trim() });
     });
     const payload = { date: dateVal, attendance_date: dateVal, class_id: classId, classId: classId, records: records, entries: records, items: records };
-    showToast('⏳ Menyimpan presensi...');
+    showToast('Menyimpan presensi...', 'info');
     try {
       const res = await callApi('saveBulkAttendance', { token: getToken(), payload: payload });
-      if (res && res.success) { showToast(res.message || 'Presensi berhasil disimpan!'); loadDashboard(getToken()); }
+      if (res && res.success) { showToast(res.message || 'Presensi berhasil disimpan!', false); loadDashboard(getToken()); }
       else showToast(res ? res.message : 'Gagal menyimpan presensi.', true);
     } catch (err) {
       showToast('Error server: ' + err.message, true);
@@ -1785,12 +1900,16 @@ function pilihStatus(btn) {
     const stdSel = document.getElementById('vioStudent');
     if (!classSel || !stdSel) return;
     const students = (masterData.students || []).filter(function(s) { return String(s.class_id) === String(classSel.value); });
-    stdSel.innerHTML = students.map(function(s) { return '<option value="' + s.student_id + '">' + s.full_name + '</option>'; }).join('');
+    stdSel.innerHTML = students.map(function(s) {
+      return '<option value="' + escapeHtml(s.student_id) + '">' + escapeHtml(s.full_name) + '</option>';
+    }).join('');
   }
   function populateViolationTypes() {
     const sel = document.getElementById('vioType');
     if (!sel) return;
-    sel.innerHTML = (masterData.violationTypes || []).map(function(t) { return '<option value="' + t.type_code + '">' + t.type_code + ' - ' + t.type_name + '</option>'; }).join('');
+    sel.innerHTML = (masterData.violationTypes || []).map(function(t) {
+      return '<option value="' + escapeHtml(t.type_code) + '">' + escapeHtml(t.type_code) + ' - ' + escapeHtml(t.type_name) + '</option>';
+    }).join('');
     filterViolationDetails();
   }
   function filterViolationDetails() {
@@ -1798,7 +1917,9 @@ function pilihStatus(btn) {
     const detSel = document.getElementById('vioDetail');
     if (!typeSel || !detSel) return;
     const details = (masterData.violationDetails || []).filter(function(d) { return String(d.type_code) === String(typeSel.value); });
-    detSel.innerHTML = details.map(function(d) { return '<option value="' + d.detail_code + '">' + d.detail_code + ' - ' + d.description + '</option>'; }).join('');
+    detSel.innerHTML = details.map(function(d) {
+      return '<option value="' + escapeHtml(d.detail_code) + '">' + escapeHtml(d.detail_code) + ' - ' + escapeHtml(d.description) + '</option>';
+    }).join('');
     showViolationMeta();
   }
   function showViolationMeta() {
@@ -1806,7 +1927,7 @@ function pilihStatus(btn) {
     const info = document.getElementById('vioMetaInfo');
     if (!detSel || !info) return;
     const d = (masterData.violationDetails || []).find(function(x) { return String(x.detail_code) === String(detSel.value); });
-    info.innerHTML = d ? '<span class="info-chip">Poin: ' + d.default_points + '</span> <span class="info-chip">Tindak lanjut: ' + d.recommended_action + '</span>' : '';
+    info.innerHTML = d ? '<span class="info-chip">Poin: ' + escapeHtml(d.default_points) + '</span> <span class="info-chip">Tindak lanjut: ' + escapeHtml(d.recommended_action) + '</span>' : '';
   }
 
   async function submitViolation(e) {
@@ -1835,16 +1956,26 @@ function pilihStatus(btn) {
     if (!tbody) return;
     try {
       const res = await callApi('getRecentViolations', { token: getToken() });
-      if (!res || !res.success || !res.records.length) {
+      if (!res || !res.success || !Array.isArray(res.records) || !res.records.length) {
         lastViolationsData = [];
         tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Belum ada catatan pelanggaran.</td></tr>';
         return;
       }
       lastViolationsData = res.records;
       tbody.innerHTML = res.records.map(function(v) {
-        const safeNotes = encodeURIComponent(String(v.notes || ''));
         const vid = v.violation_id || '';
-        return '<tr><td>' + v.date + '</td><td>' + getStudentName(v.student_id) + '</td><td>' + v.detail_code + '</td><td>' + v.description_snapshot + '</td><td>' + v.points_snapshot + '</td><td>' + v.recorded_by + '</td><td><div style="display:flex; gap:6px;"><button type="button" class="btn-3d" style="padding:4px 8px; font-size:0.75rem;" onclick="promptEditViolation(\'' + vid + '\', \'' + v.date + '\', decodeURIComponent(\'' + safeNotes + '\'))">✏️</button><button type="button" class="btn-3d danger" style="padding:4px 8px; font-size:0.75rem;" onclick="confirmDeleteViolation(\'' + vid + '\', \'' + v.detail_code + '\')">🗑️</button></div></td></tr>';
+        return '<tr>' +
+          '<td>' + escapeHtml(v.date) + '</td>' +
+          '<td>' + escapeHtml(getStudentName(v.student_id)) + '</td>' +
+          '<td>' + escapeHtml(v.detail_code) + '</td>' +
+          '<td>' + escapeHtml(v.description_snapshot) + '</td>' +
+          '<td>' + escapeHtml(v.points_snapshot) + '</td>' +
+          '<td>' + escapeHtml(v.recorded_by) + '</td>' +
+          '<td><div style="display:flex; gap:6px;">' +
+            '<button type="button" class="btn-3d js-edit-vio" data-id="' + escapeHtml(vid) + '" data-date="' + escapeHtml(v.date || '') + '" data-notes="' + escapeHtml(v.notes || '') + '" style="padding:4px 8px; font-size:0.75rem;">✏️</button>' +
+            '<button type="button" class="btn-3d danger js-delete-vio" data-id="' + escapeHtml(vid) + '" data-code="' + escapeHtml(v.detail_code || '') + '" style="padding:4px 8px; font-size:0.75rem;">🗑️</button>' +
+          '</div></td>' +
+        '</tr>';
       }).join('');
     } catch (err) {}
   }
@@ -1855,12 +1986,22 @@ function pilihStatus(btn) {
     const rows = lastViolationsData.map(function(v, i) {
       const std = (masterData.students || []).find(function(x) { return String(x.student_id) === String(v.student_id); });
       const clsName = std ? getClassName(std.class_id) : '-';
-      return [i + 1, v.date || '-', '"' + String(getStudentName(v.student_id)).replace(/"/g, '""') + '"', '"' + String(clsName).replace(/"/g, '""') + '"', v.detail_code || '-', '"' + String(v.description_snapshot || '').replace(/"/g, '""') + '"', v.points_snapshot || 0, '"' + String(v.notes || '-').replace(/"/g, '""') + '"', '"' + String(v.recorded_by || '-').replace(/"/g, '""') + '"'].join(',');
+      return [
+        i + 1,
+        sanitizeCsvCell(v.date || '-'),
+        sanitizeCsvCell(getStudentName(v.student_id)),
+        sanitizeCsvCell(clsName),
+        sanitizeCsvCell(v.detail_code || '-'),
+        sanitizeCsvCell(v.description_snapshot || ''),
+        Number(v.points_snapshot) || 0,
+        sanitizeCsvCell(v.notes || '-'),
+        sanitizeCsvCell(v.recorded_by || '-')
+      ].join(',');
     });
     const blob = new Blob(['\uFEFF' + headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'Riwayat_Pelanggaran_SIDISIPLIN_SPENTAP.csv'; a.click(); URL.revokeObjectURL(url);
-    showToast('✅ Riwayat pelanggaran berhasil diexport ke Excel (.csv)!', false);
+    showToast('Riwayat pelanggaran berhasil diexport ke Excel (.csv)!', false);
   }
   function exportViolationsPdf() {
     if (!lastViolationsData || !lastViolationsData.length) return showToast('Belum ada data riwayat pelanggaran untuk dicetak.', true);
@@ -1869,10 +2010,10 @@ function pilihStatus(btn) {
     const rowsHtml = lastViolationsData.map(function(v, i) {
       const std = (masterData.students || []).find(function(x) { return String(x.student_id) === String(v.student_id); });
       const clsName = std ? getClassName(std.class_id) : '-';
-      return '<tr><td style="text-align:center;">' + (i + 1) + '</td><td style="text-align:center; white-space:nowrap;">' + (v.date || '-') + '</td><td>' + getStudentName(v.student_id) + '</td><td style="text-align:center;">' + clsName + '</td><td style="text-align:center;">' + (v.detail_code || '-') + '</td><td>' + (v.description_snapshot || '-') + '</td><td style="text-align:center;"><strong>' + (v.points_snapshot || 0) + '</strong></td><td>' + (v.recorded_by || '-') + '</td></tr>';
+      return '<tr><td style="text-align:center;">' + (i + 1) + '</td><td style="text-align:center; white-space:nowrap;">' + escapeHtml(v.date || '-') + '</td><td>' + escapeHtml(getStudentName(v.student_id)) + '</td><td style="text-align:center;">' + escapeHtml(clsName) + '</td><td style="text-align:center;">' + escapeHtml(v.detail_code || '-') + '</td><td>' + escapeHtml(v.description_snapshot || '-') + '</td><td style="text-align:center;"><strong>' + escapeHtml(v.points_snapshot || 0) + '</strong></td><td>' + escapeHtml(v.recorded_by || '-') + '</td></tr>';
     }).join('');
     const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-    printWin.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Riwayat Pelanggaran</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111;font-size:11px;margin:0}.kop{text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px}.kop h2{margin:0;font-size:16px;text-transform:uppercase}.kop p{margin:2px 0 0;font-size:11px}table{width:100%;border-collapse:collapse;margin-bottom:20px}th,td{border:1px solid #333;padding:5px 6px}th{background:#e5e7eb;font-weight:bold}.ttd{width:100%;margin-top:20px;display:flex;justify-content:flex-end}.ttd-box{text-align:center;width:220px}</style></head><body><div class="kop"><h2>SMP Negeri Satu Atap 3 Sukasada</h2><p>Sistem Informasi Disiplin Siswa (SIDISIPLIN SPENTAP)</p></div><h3 style="text-align:center; margin:0 0 12px;">Laporan Riwayat Pelanggaran Siswa</h3><table><thead><tr><th>No</th><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Kode</th><th>Uraian Pelanggaran</th><th>Poin</th><th>Petugas</th></tr></thead><tbody>' + rowsHtml + '</tbody></table><div class="ttd"><div class="ttd-box"><p>Sukasada, ' + todayStr + '<br>Guru BK / Kesiswaan,</p><br><br><br><p>_______________________</p></div></div><script>window.onload=function(){window.print()}<\/script></body></html>');
+    printWin.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Riwayat Pelanggaran</title><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111;font-size:11px;margin:0}.kop{text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px}.kop h2{margin:0;font-size:16px;text-transform:uppercase}.kop p{margin:2px 0 0;font-size:11px}table{width:100%;border-collapse:collapse;margin-bottom:20px}th,td{border:1px solid #333;padding:5px 6px}th{background:#e5e7eb;font-weight:bold}.ttd{width:100%;margin-top:20px;display:flex;justify-content:flex-end}.ttd-box{text-align:center;width:220px}</style></head><body><div class="kop"><h2>SMP Negeri Satu Atap 3 Sukasada</h2><p>Sistem Informasi Disiplin Siswa (SIDISIPLIN SPENTAP)</p></div><h3 style="text-align:center; margin:0 0 12px;">Laporan Riwayat Pelanggaran Siswa</h3><table><thead><tr><th>No</th><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Kode</th><th>Uraian Pelanggaran</th><th>Poin</th><th>Petugas</th></tr></thead><tbody>' + rowsHtml + '</tbody></table><div class="ttd"><div class="ttd-box"><p>Sukasada, ' + escapeHtml(todayStr) + '<br>Guru BK / Kesiswaan,</p><br><br><br><p>_______________________</p></div></div><script>window.onload=function(){window.print()}<\/script></body></html>');
     printWin.document.close();
   }
 
@@ -1908,24 +2049,24 @@ function pilihStatus(btn) {
     box.innerHTML = '<p style="color:var(--text-muted);">⏳ Memuat profil siswa...</p>';
     try {
       const res = await callApi('getStudentDisciplineProfile', { token: getToken(), student_id: sid });
-      if (!res || !res.success) { box.innerHTML = '<p style="color:#fca5a5;">' + (res ? res.message : 'Gagal memuat profil.') + '</p>'; return; }
-      box.innerHTML = '<div class="preview-box"><h4>' + res.student.full_name + ' (' + getClassName(res.student.class_id) + ')</h4><p>Total Poin Pelanggaran: <strong>' + (res.totalPoints || 0) + '</strong></p></div>';
-    } catch (err) { box.innerHTML = '<p style="color:#fca5a5;">' + err.message + '</p>'; }
+      if (!res || !res.success) { box.innerHTML = '<p style="color:#fca5a5;">' + escapeHtml(res ? res.message : 'Gagal memuat profil.') + '</p>'; return; }
+      box.innerHTML = '<div class="preview-box"><h4>' + escapeHtml(res.student.full_name) + ' (' + escapeHtml(getClassName(res.student.class_id)) + ')</h4><p>Total Poin Pelanggaran: <strong>' + escapeHtml(res.totalPoints || 0) + '</strong></p></div>';
+    } catch (err) { box.innerHTML = '<p style="color:#fca5a5;">' + escapeHtml(err.message) + '</p>'; }
   }
 
   async function printProfilePdf() {
     const sid = document.getElementById('profStudent').value;
     const box = document.getElementById('profileResult');
     if (!sid) return showToast('Pilih siswa terlebih dahulu.', true);
-    showToast('⏳ Sedang membuat PDF A4 di Google Drive...', false);
+    showToast('Sedang membuat PDF A4 di Google Drive...', 'info');
     try {
       const res = await callApi('generateDisciplineReportPdf', { token: getToken(), student_id: sid });
       if (res && res.success) {
-        showToast('✅ ' + res.message, false);
+        showToast(res.message, false);
         const pdfCard = document.createElement('div');
         pdfCard.className = 'preview-box';
         pdfCard.style.marginTop = '14px';
-        pdfCard.innerHTML = '<p style="margin-bottom:10px; color:var(--gold); font-weight:700;">📄 File PDF siap dibuka:</p><a href="' + res.file_url + '" target="_blank" rel="noopener noreferrer" class="btn-3d gold" style="text-decoration:none;">📥 Buka / Unduh ' + res.file_name + '</a>';
+        pdfCard.innerHTML = '<p style="margin-bottom:10px; color:var(--gold); font-weight:700;">📄 File PDF siap dibuka:</p><a href="' + escapeHtml(res.file_url) + '" target="_blank" rel="noopener noreferrer" class="btn-3d gold" style="text-decoration:none;">📥 Buka / Unduh ' + escapeHtml(res.file_name) + '</a>';
         box.prepend(pdfCard);
       } else showToast(res ? res.message : 'Gagal membuat PDF.', true);
     } catch (err) { showToast('Error PDF: ' + err.message, true); }
@@ -1957,8 +2098,8 @@ function pilihStatus(btn) {
     if (!tbody) return;
     try {
       const res = await callApi('getAgendas', { token: getToken() });
-      if (!res || !res.success || !res.agendas.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Belum ada agenda.</td></tr>'; return; }
-      tbody.innerHTML = res.agendas.map(function(a) { return '<tr><td>' + a.date + '</td><td>' + a.time + '</td><td><strong>' + a.title + '</strong></td><td>' + (a.location || '-') + '</td><td>' + a.created_by + '</td></tr>'; }).join('');
+      if (!res || !res.success || !Array.isArray(res.agendas) || !res.agendas.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Belum ada agenda.</td></tr>'; return; }
+      tbody.innerHTML = res.agendas.map(function(a) { return '<tr><td>' + escapeHtml(a.date) + '</td><td>' + escapeHtml(a.time) + '</td><td><strong>' + escapeHtml(a.title) + '</strong></td><td>' + escapeHtml(a.location || '-') + '</td><td>' + escapeHtml(a.created_by) + '</td></tr>'; }).join('');
     } catch (err) {}
   }
   async function triggerManualBackup() {
@@ -1968,7 +2109,7 @@ function pilihStatus(btn) {
       const res = await callApi('runDatabaseBackup', { token: getToken() });
       if (res && res.success) {
         showToast(res.message, false);
-        box.innerHTML = '<div class="preview-box"><p style="color:var(--gold); font-weight:700; margin-bottom:8px;">✅ ' + res.message + '</p><a href="' + res.file_url + '" target="_blank" class="btn-3d gold" style="text-decoration:none;">📂 Buka File Backup</a></div>';
+        box.innerHTML = '<div class="preview-box"><p style="color:var(--gold); font-weight:700; margin-bottom:8px;">✅ ' + escapeHtml(res.message) + '</p><a href="' + escapeHtml(res.file_url) + '" target="_blank" rel="noopener noreferrer" class="btn-3d gold" style="text-decoration:none;">📂 Buka File Backup</a></div>';
       } else { showToast(res ? res.message : 'Backup gagal.', true); box.innerHTML = ''; }
     } catch (err) { showToast(err.message, true); box.innerHTML = ''; }
   }
@@ -1985,9 +2126,9 @@ function pilihStatus(btn) {
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">⏳ Memuat log...</td></tr>';
     try {
       const res = await callApi('getAuditLogs', { token: getToken() });
-      if (!res || !res.success || res.logs.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Belum ada log.</td></tr>'; return; }
-      tbody.innerHTML = res.logs.map(function(l) { return '<tr><td>' + l.timestamp + '</td><td><strong>' + l.username + '</strong></td><td><span class="info-chip">' + l.role + '</span></td><td>' + l.action + '</td><td>' + l.module + '</td></tr>'; }).join('');
-    } catch (err) { tbody.innerHTML = '<tr><td colspan="5" style="color:#fca5a5;">' + err.message + '</td></tr>'; }
+      if (!res || !res.success || !Array.isArray(res.logs) || res.logs.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Belum ada log.</td></tr>'; return; }
+      tbody.innerHTML = res.logs.map(function(l) { return '<tr><td>' + escapeHtml(l.timestamp) + '</td><td><strong>' + escapeHtml(l.username) + '</strong></td><td><span class="info-chip">' + escapeHtml(l.role) + '</span></td><td>' + escapeHtml(l.action) + '</td><td>' + escapeHtml(l.module) + '</td></tr>'; }).join('');
+    } catch (err) { tbody.innerHTML = '<tr><td colspan="5" style="color:#fca5a5;">' + escapeHtml(err.message) + '</td></tr>'; }
   }
 
   function renderMasterViolationTables() {
@@ -1996,9 +2137,13 @@ function pilihStatus(btn) {
     const selType = document.getElementById('vdTypeCode');
     const types = masterData.violationTypes || [];
     const details = masterData.violationDetails || [];
-    if (selType) selType.innerHTML = types.map(function(t) { return '<option value="' + t.type_code + '">' + t.type_code + ' - ' + t.type_name + '</option>'; }).join('');
-    if (tBody) tBody.innerHTML = types.length ? types.map(function(t) { return '<tr><td><span class="info-chip">' + t.type_code + '</span></td><td><strong>' + t.type_name + '</strong></td><td><div style="display:flex; gap:6px;"><button type="button" class="btn-3d" style="padding:4px 8px; font-size:0.75rem;" onclick="editVioType(\'' + t.type_code + '\')">✏️</button><button type="button" class="btn-3d danger" style="padding:4px 8px; font-size:0.75rem;" onclick="removeVioType(\'' + t.type_code + '\')">🗑️</button></div></td></tr>'; }).join('') : '<tr><td colspan="3" style="text-align:center;">Belum ada jenis pelanggaran.</td></tr>';
-    if (dBody) dBody.innerHTML = details.length ? details.map(function(d) { return '<tr><td><span class="info-chip">' + d.detail_code + '</span></td><td>' + d.type_code + '</td><td>' + d.description + '</td><td>' + d.default_points + '</td><td>' + (d.recommended_action || '-') + '</td><td><div style="display:flex; gap:6px;"><button type="button" class="btn-3d" style="padding:4px 8px; font-size:0.75rem;" onclick="editVioDetail(\'' + d.detail_code + '\')">✏️</button><button type="button" class="btn-3d danger" style="padding:4px 8px; font-size:0.75rem;" onclick="removeVioDetail(\'' + d.detail_code + '\')">🗑️</button></div></td></tr>'; }).join('') : '<tr><td colspan="6" style="text-align:center;">Belum ada uraian pelanggaran.</td></tr>';
+    if (selType) selType.innerHTML = types.map(function(t) { return '<option value="' + escapeHtml(t.type_code) + '">' + escapeHtml(t.type_code) + ' - ' + escapeHtml(t.type_name) + '</option>'; }).join('');
+    if (tBody) tBody.innerHTML = types.length ? types.map(function(t) {
+      return '<tr><td><span class="info-chip">' + escapeHtml(t.type_code) + '</span></td><td><strong>' + escapeHtml(t.type_name) + '</strong></td><td><div style="display:flex; gap:6px;"><button type="button" class="btn-3d js-edit-vt" data-code="' + escapeHtml(t.type_code) + '" style="padding:4px 8px; font-size:0.75rem;">✏️</button><button type="button" class="btn-3d danger js-delete-vt" data-code="' + escapeHtml(t.type_code) + '" style="padding:4px 8px; font-size:0.75rem;">🗑️</button></div></td></tr>';
+    }).join('') : '<tr><td colspan="3" style="text-align:center;">Belum ada jenis pelanggaran.</td></tr>';
+    if (dBody) dBody.innerHTML = details.length ? details.map(function(d) {
+      return '<tr><td><span class="info-chip">' + escapeHtml(d.detail_code) + '</span></td><td>' + escapeHtml(d.type_code) + '</td><td>' + escapeHtml(d.description) + '</td><td>' + escapeHtml(d.default_points) + '</td><td>' + escapeHtml(d.recommended_action || '-') + '</td><td><div style="display:flex; gap:6px;"><button type="button" class="btn-3d js-edit-vd" data-code="' + escapeHtml(d.detail_code) + '" style="padding:4px 8px; font-size:0.75rem;">✏️</button><button type="button" class="btn-3d danger js-delete-vd" data-code="' + escapeHtml(d.detail_code) + '" style="padding:4px 8px; font-size:0.75rem;">🗑️</button></div></td></tr>';
+    }).join('') : '<tr><td colspan="6" style="text-align:center;">Belum ada uraian pelanggaran.</td></tr>';
   }
   async function submitVioType(e) {
     e.preventDefault();
@@ -2046,12 +2191,12 @@ function pilihStatus(btn) {
     const headers = ['KODE_JENIS', 'NAMA_JENIS', 'KODE_URAIAN', 'URAIAN', 'POIN', 'TINDAK_LANJUT'];
     const rows = details.map(function(d) {
       const t = (masterData.violationTypes || []).find(function(x) { return String(x.type_code) === String(d.type_code); });
-      return [d.type_code, '"' + String(t ? t.type_name : '').replace(/"/g, '""') + '"', d.detail_code, '"' + String(d.description || '').replace(/"/g, '""') + '"', d.default_points || 0, '"' + String(d.recommended_action || '').replace(/"/g, '""') + '"'].join(',');
+      return [sanitizeCsvCell(d.type_code), sanitizeCsvCell(t ? t.type_name : ''), sanitizeCsvCell(d.detail_code), sanitizeCsvCell(d.description || ''), Number(d.default_points) || 0, sanitizeCsvCell(d.recommended_action || '')].join(',');
     });
-    const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'Master_Pelanggaran_SIDISIPLIN.csv'; a.click(); URL.revokeObjectURL(url);
-    showToast('✅ Export CSV Pelanggaran berhasil!', false);
+    showToast('Export CSV Pelanggaran berhasil!', false);
   }
   function handleImportVioCsv(e) {
     const file = e.target.files[0];
@@ -2066,16 +2211,38 @@ function pilihStatus(btn) {
         if (!cols[0] && !cols[2]) continue;
         rows.push({ type_code: cols[0] || '', type_name: cols[1] || '', detail_code: cols[2] || '', description: cols[3] || '', default_points: cols[4] || 0, recommended_action: cols[5] || '' });
       }
-      showToast('⏳ Mengimport ' + rows.length + ' baris pelanggaran...', false);
+      showToast('Mengimport ' + rows.length + ' baris pelanggaran...', 'info');
       try { const res = await callApi('importViolationMasterBulk', { token: getToken(), rows: rows }); showToast(res.message, !res.success); if (res.success) loadMasterBundle(); } catch (err) { showToast(err.message, true); }
     };
     reader.readAsText(file);
     e.target.value = '';
   }
 
+  function populateDynamicYearOptions(yearIds, semYearId) {
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth() + 1;
+    const years = [curYear - 1, curYear, curYear + 1, curYear + 2];
+    yearIds.forEach(function(id) {
+      const sel = document.getElementById(id);
+      if (sel && sel.options.length === 0) {
+        years.forEach(function(y) { sel.add(new Option(y, y, y === curYear, y === curYear)); });
+      }
+    });
+    const semSel = document.getElementById(semYearId);
+    if (semSel && semSel.options.length === 0) {
+      const activeStart = curMonth >= 7 ? curYear : curYear - 1;
+      for (let i = -1; i <= 2; i++) {
+        const sy = activeStart + i;
+        const label = sy + '/' + (sy + 1);
+        semSel.add(new Option(label, label, sy === activeStart, sy === activeStart));
+      }
+    }
+  }
+
   function initRecapFilters() {
     const now = new Date();
-    const curDay = now.getDate(), curMonth = now.getMonth() + 1, curYear = now.getFullYear();
+    const curDay = now.getDate(), curMonth = now.getMonth() + 1;
     const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
     const daySel = document.getElementById('recap-day-date');
     if (daySel && daySel.options.length === 0) { for (let d = 1; d <= 31; d++) daySel.add(new Option(String(d).padStart(2, '0'), d, d === curDay, d === curDay)); }
@@ -2083,16 +2250,13 @@ function pilihStatus(btn) {
       const sel = document.getElementById(id);
       if (sel && sel.options.length === 0) months.forEach(function(name, idx) { const val = idx + 1; sel.add(new Option(name, val, val === curMonth, val === curMonth)); });
     });
-    ['recap-day-year', 'recap-wk-year', 'recap-mo-year'].forEach(function(id) {
-      const sel = document.getElementById(id);
-      if (sel && sel.options.length === 0) [2026, 2027, 2028, 2029].forEach(function(y) { sel.add(new Option(y, y, y === curYear, y === curYear)); });
-    });
+    populateDynamicYearOptions(['recap-day-year', 'recap-wk-year', 'recap-mo-year'], 'recap-sem-year');
     const classes = masterData.classes || [];
     ['recap-std-class', 'recap-day-class', 'recap-wk-class', 'recap-mo-class', 'recap-sem-class'].forEach(function(tid) {
       const tSel = document.getElementById(tid);
       if (tSel && classes.length > 0) {
         const prevVal = tSel.value;
-        tSel.innerHTML = classes.map(function(c) { return '<option value="' + c.class_id + '">' + c.class_name + '</option>'; }).join('');
+        tSel.innerHTML = classes.map(function(c) { return '<option value="' + escapeHtml(c.class_id) + '">' + escapeHtml(c.class_name) + '</option>'; }).join('');
         if (prevVal) tSel.value = prevVal;
       }
     });
@@ -2104,7 +2268,7 @@ function pilihStatus(btn) {
     if (!sSel) return;
     const list = (masterData.students || []).filter(function(s) { return String(s.class_id || '').trim() === String(cid).trim(); });
     if (!list.length) { sSel.innerHTML = '<option value="">Tidak ada siswa di kelas ini</option>'; return; }
-    sSel.innerHTML = list.map(function(s) { return '<option value="' + s.student_id + '">' + s.full_name + '</option>'; }).join('');
+    sSel.innerHTML = list.map(function(s) { return '<option value="' + escapeHtml(s.student_id) + '">' + escapeHtml(s.full_name) + '</option>'; }).join('');
   }
   function switchRecapTab(mode, btn) {
     initRecapFilters();
@@ -2128,50 +2292,58 @@ function pilihStatus(btn) {
     wrap.innerHTML = '<p style="padding:12px; color:var(--text-muted);">⏳ Memuat data rekap...</p>';
     try {
       const res = await callApi('getAttendanceRecap', { token: getToken(), params: params });
-      if (!res || !res.success) { wrap.innerHTML = '<p style="color:#fca5a5;">' + ((res && res.message) || 'Gagal memuat rekap.') + '</p>'; return; }
+      if (!res || !res.success) { wrap.innerHTML = '<p style="color:#fca5a5;">' + escapeHtml((res && res.message) || 'Gagal memuat rekap.') + '</p>'; return; }
       lastRecapData = { mode: mode, data: res };
       document.getElementById('recap-result-title').textContent = res.title;
       document.getElementById('recap-result-subtitle').textContent = 'Kelas: ' + res.className + ' | Periode: ' + res.dateRange;
-      const t = res.totals;
-      document.getElementById('recap-result-badges').innerHTML = '<span class="info-chip">Hadir: ' + t.HADIR + '</span><span class="info-chip">Sakit: ' + t.SAKIT + '</span><span class="info-chip">Izin: ' + t.IZIN + '</span><span class="info-chip">Alpa: ' + t.ALPA + '</span><span class="info-chip">Terlambat: ' + t.TERLAMBAT + '</span><span class="info-chip" style="color:var(--gold); font-weight:700;">Kehadiran: ' + t.pct + '%</span>';
+      const t = res.totals || {};
+      document.getElementById('recap-result-badges').innerHTML =
+        '<span class="info-chip">Hadir: ' + escapeHtml(t.HADIR || 0) + '</span>' +
+        '<span class="info-chip">Sakit: ' + escapeHtml(t.SAKIT || 0) + '</span>' +
+        '<span class="info-chip">Izin: ' + escapeHtml(t.IZIN || 0) + '</span>' +
+        '<span class="info-chip">Alpa: ' + escapeHtml(t.ALPA || 0) + '</span>' +
+        '<span class="info-chip">Terlambat: ' + escapeHtml(t.TERLAMBAT || 0) + '</span>' +
+        '<span class="info-chip" style="color:var(--gold); font-weight:700;">Kehadiran: ' + escapeHtml(t.pct || 0) + '%</span>';
       if (mode === 'student' || mode === 'daily') {
-        if (!res.logs.length) { wrap.innerHTML = '<p style="padding:12px; color:var(--text-muted);">Belum ada data presensi pada filter yang dipilih.</p>'; return; }
+        if (!res.logs || !res.logs.length) { wrap.innerHTML = '<p style="padding:12px; color:var(--text-muted);">Belum ada data presensi pada filter yang dipilih.</p>'; return; }
         let html = '<table class="data-table"><thead><tr><th>No</th><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>';
         res.logs.forEach(function(r, i) {
-          const safeNotes = encodeURIComponent(String(r.notes === '-' ? '' : (r.notes || '')));
-          const safeName = encodeURIComponent(String(r.full_name || ''));
-          html += '<tr><td>' + (i + 1) + '</td><td>' + r.date + '</td><td>' + r.full_name + '</td><td>' + r.class_name + '</td><td><strong>' + r.status + '</strong></td><td>' + r.notes + '</td><td><div style="display:flex; gap:6px;"><button type="button" class="btn-3d" style="padding:4px 8px; font-size:0.75rem;" onclick="promptEditAttendance(\'' + mode + '\', \'' + r.date + '\', \'' + r.student_id + '\', \'' + r.status + '\', decodeURIComponent(\'' + safeNotes + '\'))">✏️</button><button type="button" class="btn-3d danger" style="padding:4px 8px; font-size:0.75rem;" onclick="confirmDeleteAttendance(\'' + mode + '\', \'' + r.date + '\', \'' + r.student_id + '\', decodeURIComponent(\'' + safeName + '\'))">🗑️</button></div></td></tr>';
+          const cleanNotes = r.notes === '-' ? '' : (r.notes || '');
+          html += '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(r.date) + '</td><td>' + escapeHtml(r.full_name) + '</td><td>' + escapeHtml(r.class_name) + '</td><td><strong>' + escapeHtml(r.status) + '</strong></td><td>' + escapeHtml(r.notes) + '</td><td><div style="display:flex; gap:6px;">' +
+            '<button type="button" class="btn-3d js-edit-att" data-mode="' + escapeHtml(mode) + '" data-date="' + escapeHtml(r.date) + '" data-student-id="' + escapeHtml(r.student_id) + '" data-status="' + escapeHtml(r.status) + '" data-notes="' + escapeHtml(cleanNotes) + '" style="padding:4px 8px; font-size:0.75rem;">✏️</button>' +
+            '<button type="button" class="btn-3d danger js-delete-att" data-mode="' + escapeHtml(mode) + '" data-date="' + escapeHtml(r.date) + '" data-student-id="' + escapeHtml(r.student_id) + '" data-name="' + escapeHtml(r.full_name || '') + '" style="padding:4px 8px; font-size:0.75rem;">🗑️</button>' +
+          '</div></td></tr>';
         });
         wrap.innerHTML = html + '</tbody></table>';
       } else {
-        if (!res.summary.length) { wrap.innerHTML = '<p style="padding:12px; color:var(--text-muted);">Belum ada data siswa pada kelas yang dipilih.</p>'; return; }
+        if (!res.summary || !res.summary.length) { wrap.innerHTML = '<p style="padding:12px; color:var(--text-muted);">Belum ada data siswa pada kelas yang dipilih.</p>'; return; }
         let html = '<table class="data-table"><thead><tr><th>No</th><th>Nama Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Terlambat</th><th>Total</th><th>% Hadir</th></tr></thead><tbody>';
         res.summary.forEach(function(s, i) {
-          html += '<tr><td>' + (i + 1) + '</td><td>' + s.full_name + '</td><td>' + s.HADIR + '</td><td>' + s.SAKIT + '</td><td>' + s.IZIN + '</td><td>' + s.ALPA + '</td><td>' + s.TERLAMBAT + '</td><td>' + s.total + '</td><td><strong>' + s.pct + '%</strong></td></tr>';
+          html += '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(s.full_name) + '</td><td>' + escapeHtml(s.HADIR) + '</td><td>' + escapeHtml(s.SAKIT) + '</td><td>' + escapeHtml(s.IZIN) + '</td><td>' + escapeHtml(s.ALPA) + '</td><td>' + escapeHtml(s.TERLAMBAT) + '</td><td>' + escapeHtml(s.total) + '</td><td><strong>' + escapeHtml(s.pct) + '%</strong></td></tr>';
         });
         wrap.innerHTML = html + '</tbody></table>';
       }
-    } catch (err) { wrap.innerHTML = '<p style="color:#fca5a5;">Error: ' + err.message + '</p>'; }
+    } catch (err) { wrap.innerHTML = '<p style="color:#fca5a5;">Error: ' + escapeHtml(err.message) + '</p>'; }
   }
 
   function exportRecapExcel() {
     if (!lastRecapData || !lastRecapData.data) return showToast('Tampilkan data rekap terlebih dahulu.', true);
     const mode = lastRecapData.mode, res = lastRecapData.data, t = res.totals || {}, lines = [];
-    lines.push(['"' + (res.title || 'Rekap Presensi') + '"'].join(','));
-    lines.push(['"Kelas: ' + (res.className || '-') + '"', '"Periode: ' + (res.dateRange || '-') + '"'].join(','));
-    lines.push(['"Hadir: ' + (t.HADIR || 0) + '"', '"Sakit: ' + (t.SAKIT || 0) + '"', '"Izin: ' + (t.IZIN || 0) + '"', '"Alpa: ' + (t.ALPA || 0) + '"', '"Terlambat: ' + (t.TERLAMBAT || 0) + '"', '"% Hadir: ' + (t.pct || 0) + '%"'].join(','));
+    lines.push([sanitizeCsvCell(res.title || 'Rekap Presensi')].join(','));
+    lines.push([sanitizeCsvCell('Kelas: ' + (res.className || '-')), sanitizeCsvCell('Periode: ' + (res.dateRange || '-'))].join(','));
+    lines.push([sanitizeCsvCell('Hadir: ' + (t.HADIR || 0)), sanitizeCsvCell('Sakit: ' + (t.SAKIT || 0)), sanitizeCsvCell('Izin: ' + (t.IZIN || 0)), sanitizeCsvCell('Alpa: ' + (t.ALPA || 0)), sanitizeCsvCell('Terlambat: ' + (t.TERLAMBAT || 0)), sanitizeCsvCell('% Hadir: ' + (t.pct || 0) + '%')].join(','));
     lines.push('');
     if (mode === 'student' || mode === 'daily') {
       lines.push(['No', 'Tanggal', 'Nama Siswa', 'Kelas', 'Status', 'Keterangan'].join(','));
-      (res.logs || []).forEach(function(r, i) { lines.push([i + 1, r.date, '"' + String(r.full_name || '').replace(/"/g, '""') + '"', '"' + String(r.class_name || '').replace(/"/g, '""') + '"', r.status, '"' + String(r.notes || '').replace(/"/g, '""') + '"'].join(',')); });
+      (res.logs || []).forEach(function(r, i) { lines.push([i + 1, sanitizeCsvCell(r.date), sanitizeCsvCell(r.full_name), sanitizeCsvCell(r.class_name), sanitizeCsvCell(r.status), sanitizeCsvCell(r.notes || '')].join(',')); });
     } else {
       lines.push(['No', 'Nama Siswa', 'Hadir', 'Sakit', 'Izin', 'Alpa', 'Terlambat', 'Total', '% Hadir'].join(','));
-      (res.summary || []).forEach(function(s, i) { lines.push([i + 1, '"' + String(s.full_name || '').replace(/"/g, '""') + '"', s.HADIR || 0, s.SAKIT || 0, s.IZIN || 0, s.ALPA || 0, s.TERLAMBAT || 0, s.total || 0, (s.pct || 0) + '%'].join(',')); });
+      (res.summary || []).forEach(function(s, i) { lines.push([i + 1, sanitizeCsvCell(s.full_name), s.HADIR || 0, s.SAKIT || 0, s.IZIN || 0, s.ALPA || 0, s.TERLAMBAT || 0, s.total || 0, (s.pct || 0) + '%'].join(',')); });
     }
     const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = String(res.title || 'Rekap_Presensi').replace(/[^a-zA-Z0-9_-]/g, '_') + '_' + String(res.className || '').replace(/\s+/g, '_') + '.csv'; a.click(); URL.revokeObjectURL(url);
-    showToast('✅ Rekap presensi berhasil diexport ke Excel (.csv)!', false);
+    showToast('Rekap presensi berhasil diexport ke Excel (.csv)!', false);
   }
   function exportRecapPdf() {
     if (!lastRecapData || !lastRecapData.data) return showToast('Tampilkan data rekap terlebih dahulu.', true);
@@ -2179,15 +2351,15 @@ function pilihStatus(btn) {
     let tableRows = '', tableHead = '';
     if (mode === 'student' || mode === 'daily') {
       tableHead = '<tr><th>No</th><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Keterangan</th></tr>';
-      tableRows = (res.logs || []).map(function(r, i) { return '<tr><td style="text-align:center;">' + (i + 1) + '</td><td style="text-align:center; white-space:nowrap;">' + r.date + '</td><td>' + r.full_name + '</td><td style="text-align:center;">' + r.class_name + '</td><td style="text-align:center;"><strong>' + r.status + '</strong></td><td>' + (r.notes || '-') + '</td></tr>'; }).join('');
+      tableRows = (res.logs || []).map(function(r, i) { return '<tr><td style="text-align:center;">' + (i + 1) + '</td><td style="text-align:center; white-space:nowrap;">' + escapeHtml(r.date) + '</td><td>' + escapeHtml(r.full_name) + '</td><td style="text-align:center;">' + escapeHtml(r.class_name) + '</td><td style="text-align:center;"><strong>' + escapeHtml(r.status) + '</strong></td><td>' + escapeHtml(r.notes || '-') + '</td></tr>'; }).join('');
     } else {
       tableHead = '<tr><th>No</th><th>Nama Siswa</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alpa</th><th>Terlambat</th><th>Total</th><th>% Hadir</th></tr>';
-      tableRows = (res.summary || []).map(function(s, i) { return '<tr><td style="text-align:center;">' + (i + 1) + '</td><td>' + s.full_name + '</td><td style="text-align:center;">' + (s.HADIR || 0) + '</td><td style="text-align:center;">' + (s.SAKIT || 0) + '</td><td style="text-align:center;">' + (s.IZIN || 0) + '</td><td style="text-align:center;">' + (s.ALPA || 0) + '</td><td style="text-align:center;">' + (s.TERLAMBAT || 0) + '</td><td style="text-align:center;">' + (s.total || 0) + '</td><td style="text-align:center;"><strong>' + (s.pct || 0) + '%</strong></td></tr>'; }).join('');
+      tableRows = (res.summary || []).map(function(s, i) { return '<tr><td style="text-align:center;">' + (i + 1) + '</td><td>' + escapeHtml(s.full_name) + '</td><td style="text-align:center;">' + escapeHtml(s.HADIR || 0) + '</td><td style="text-align:center;">' + escapeHtml(s.SAKIT || 0) + '</td><td style="text-align:center;">' + escapeHtml(s.IZIN || 0) + '</td><td style="text-align:center;">' + escapeHtml(s.ALPA || 0) + '</td><td style="text-align:center;">' + escapeHtml(s.TERLAMBAT || 0) + '</td><td style="text-align:center;">' + escapeHtml(s.total || 0) + '</td><td style="text-align:center;"><strong>' + escapeHtml(s.pct || 0) + '%</strong></td></tr>'; }).join('');
     }
     const printWin = window.open('', '_blank', 'width=900,height=700');
     if (!printWin) return showToast('Popup diblokir browser. Izinkan popup untuk mencetak PDF.', true);
     const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-    printWin.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>' + (res.title || 'Rekap Presensi') + '</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:11px;margin:0}.kop{text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px}.kop h2{margin:0;font-size:16px;text-transform:uppercase}.kop p{margin:2px 0 0;font-size:11px}.meta{margin-bottom:10px;display:flex;justify-content:space-between;font-size:11px}.summary{margin-bottom:12px;padding:6px 10px;background:#f3f4f6;border:1px solid #d1d5db;font-size:11px}table{width:100%;border-collapse:collapse;margin-bottom:24px}th,td{border:1px solid #333;padding:5px 6px}th{background:#e5e7eb;font-weight:bold}.ttd{width:100%;margin-top:24px;display:flex;justify-content:flex-end}.ttd-box{text-align:center;width:220px}</style></head><body><div class="kop"><h2>SMP Negeri Satu Atap 3 Sukasada</h2><p>Sistem Informasi Disiplin Siswa (SIDISIPLIN SPENTAP)</p></div><h3 style="text-align:center; margin:0 0 10px;">' + (res.title || 'Rekap Presensi Siswa') + '</h3><div class="meta"><div><strong>Kelas:</strong> ' + (res.className || '-') + '</div><div><strong>Periode:</strong> ' + (res.dateRange || '-') + '</div></div><div class="summary"><strong>Ringkasan:</strong> Hadir: ' + (t.HADIR || 0) + ' | Sakit: ' + (t.SAKIT || 0) + ' | Izin: ' + (t.IZIN || 0) + ' | Alpa: ' + (t.ALPA || 0) + ' | Terlambat: ' + (t.TERLAMBAT || 0) + ' | <strong>Persentase Hadir: ' + (t.pct || 0) + '%</strong></div><table><thead>' + tableHead + '</thead><tbody>' + tableRows + '</tbody></table><div class="ttd"><div class="ttd-box"><p>Sukasada, ' + todayStr + '<br>Wali Kelas / Petugas,</p><br><br><br><p>_______________________</p></div></div><script>window.onload=function(){window.print()}<\/script></body></html>');
+    printWin.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>' + escapeHtml(res.title || 'Rekap Presensi') + '</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:11px;margin:0}.kop{text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px}.kop h2{margin:0;font-size:16px;text-transform:uppercase}.kop p{margin:2px 0 0;font-size:11px}.meta{margin-bottom:10px;display:flex;justify-content:space-between;font-size:11px}.summary{margin-bottom:12px;padding:6px 10px;background:#f3f4f6;border:1px solid #d1d5db;font-size:11px}table{width:100%;border-collapse:collapse;margin-bottom:24px}th,td{border:1px solid #333;padding:5px 6px}th{background:#e5e7eb;font-weight:bold}.ttd{width:100%;margin-top:24px;display:flex;justify-content:flex-end}.ttd-box{text-align:center;width:220px}</style></head><body><div class="kop"><h2>SMP Negeri Satu Atap 3 Sukasada</h2><p>Sistem Informasi Disiplin Siswa (SIDISIPLIN SPENTAP)</p></div><h3 style="text-align:center; margin:0 0 10px;">' + escapeHtml(res.title || 'Rekap Presensi Siswa') + '</h3><div class="meta"><div><strong>Kelas:</strong> ' + escapeHtml(res.className || '-') + '</div><div><strong>Periode:</strong> ' + escapeHtml(res.dateRange || '-') + '</div></div><div class="summary"><strong>Ringkasan:</strong> Hadir: ' + escapeHtml(t.HADIR || 0) + ' | Sakit: ' + escapeHtml(t.SAKIT || 0) + ' | Izin: ' + escapeHtml(t.IZIN || 0) + ' | Alpa: ' + escapeHtml(t.ALPA || 0) + ' | Terlambat: ' + escapeHtml(t.TERLAMBAT || 0) + ' | <strong>Persentase Hadir: ' + escapeHtml(t.pct || 0) + '%</strong></div><table><thead>' + tableHead + '</thead><tbody>' + tableRows + '</tbody></table><div class="ttd"><div class="ttd-box"><p>Sukasada, ' + escapeHtml(todayStr) + '<br>Wali Kelas / Petugas,</p><br><br><br><p>_______________________</p></div></div><script>window.onload=function(){window.print()}<\/script></body></html>');
     printWin.document.close();
   }
 
@@ -2196,7 +2368,7 @@ function pilihStatus(btn) {
     if (newStatus === null) return;
     const newNotes = prompt('Ubah Keterangan (kosongkan jika tidak ada):', currentNotes);
     if (newNotes === null) return;
-    showToast('⏳ Memperbarui presensi...');
+    showToast('Memperbarui presensi...', 'info');
     try {
       const res = await callApi('updateAttendanceRecord', { token: getToken(), payload: { date: dateStr, student_id: studentId, status: newStatus.trim().toUpperCase(), notes: newNotes.trim() } });
       showToast(res.message, !res.success);
@@ -2205,7 +2377,7 @@ function pilihStatus(btn) {
   }
   async function confirmDeleteAttendance(mode, dateStr, studentId, fullName) {
     if (!confirm('Yakin ingin menghapus presensi "' + fullName + '" pada tanggal ' + dateStr + '?')) return;
-    showToast('⏳ Menghapus presensi...');
+    showToast('Menghapus presensi...', 'info');
     try {
       const res = await callApi('deleteAttendanceRecord', { token: getToken(), payload: { date: dateStr, student_id: studentId } });
       showToast(res.message, !res.success);
@@ -2218,7 +2390,7 @@ function pilihStatus(btn) {
     if (newDate === null) return;
     const newNotes = prompt('Ubah Catatan / Kronologi:', currentNotes);
     if (newNotes === null) return;
-    showToast('⏳ Memperbarui catatan pelanggaran...');
+    showToast('Memperbarui catatan pelanggaran...', 'info');
     try {
       const res = await callApi('updateViolationRecord', { token: getToken(), payload: { violation_id: violationId, date: newDate.trim(), notes: newNotes.trim() } });
       showToast(res.message, !res.success);
@@ -2228,7 +2400,7 @@ function pilihStatus(btn) {
   async function confirmDeleteViolation(violationId, detailCode) {
     if (!violationId) return showToast('ID pelanggaran tidak ditemukan pada baris ini.', true);
     if (!confirm('Yakin ingin menghapus catatan pelanggaran kode "' + detailCode + '"?')) return;
-    showToast('⏳ Menghapus catatan pelanggaran...');
+    showToast('Menghapus catatan pelanggaran...', 'info');
     try {
       const res = await callApi('deleteViolationRecord', { token: getToken(), violation_id: violationId });
       showToast(res.message, !res.success);
@@ -2237,11 +2409,9 @@ function pilihStatus(btn) {
   }
 
   // === REKAP PELANGGARAN SISWA (5 PANEL) ===
-  let lastViolRecapData = null;
-
   function initViolRecapFilters() {
     const now = new Date();
-    const curDay = now.getDate(), curMonth = now.getMonth() + 1, curYear = now.getFullYear();
+    const curDay = now.getDate(), curMonth = now.getMonth() + 1;
     const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
     const daySel = document.getElementById('vrecap-day-date');
     if (daySel && daySel.options.length === 0) {
@@ -2251,16 +2421,13 @@ function pilihStatus(btn) {
       const sel = document.getElementById(id);
       if (sel && sel.options.length === 0) months.forEach(function(name, idx) { const val = idx + 1; sel.add(new Option(name, val, val === curMonth, val === curMonth)); });
     });
-    ['vrecap-day-year', 'vrecap-wk-year', 'vrecap-mo-year'].forEach(function(id) {
-      const sel = document.getElementById(id);
-      if (sel && sel.options.length === 0) [2026, 2027, 2028, 2029].forEach(function(y) { sel.add(new Option(y, y, y === curYear, y === curYear)); });
-    });
+    populateDynamicYearOptions(['vrecap-day-year', 'vrecap-wk-year', 'vrecap-mo-year'], 'vrecap-sem-year');
     const classes = masterData.classes || [];
     ['vrecap-std-class', 'vrecap-day-class', 'vrecap-wk-class', 'vrecap-mo-class', 'vrecap-sem-class'].forEach(function(tid) {
       const tSel = document.getElementById(tid);
       if (tSel && classes.length > 0) {
         const prevVal = tSel.value;
-        tSel.innerHTML = classes.map(function(c) { return '<option value="' + c.class_id + '">' + c.class_name + '</option>'; }).join('');
+        tSel.innerHTML = classes.map(function(c) { return '<option value="' + escapeHtml(c.class_id) + '">' + escapeHtml(c.class_name) + '</option>'; }).join('');
         if (prevVal) tSel.value = prevVal;
       }
     });
@@ -2273,7 +2440,7 @@ function pilihStatus(btn) {
     if (!sSel) return;
     const list = (masterData.students || []).filter(function(s) { return String(s.class_id || '').trim() === String(cid).trim(); });
     if (!list.length) { sSel.innerHTML = '<option value="">Tidak ada siswa di kelas ini</option>'; return; }
-    sSel.innerHTML = list.map(function(s) { return '<option value="' + s.student_id + '">' + s.full_name + '</option>'; }).join('');
+    sSel.innerHTML = list.map(function(s) { return '<option value="' + escapeHtml(s.student_id) + '">' + escapeHtml(s.full_name) + '</option>'; }).join('');
   }
 
   function switchViolRecapTab(mode, btn) {
@@ -2301,56 +2468,57 @@ function pilihStatus(btn) {
 
     try {
       const res = await callApi('getViolationRecap', { token: getToken(), params: params });
-      if (!res || !res.success) { wrap.innerHTML = '<p style="color:#fca5a5;">' + ((res && res.message) || 'Gagal memuat rekap.') + '</p>'; return; }
+      if (!res || !res.success) { wrap.innerHTML = '<p style="color:#fca5a5;">' + escapeHtml((res && res.message) || 'Gagal memuat rekap.') + '</p>'; return; }
       lastViolRecapData = { mode: mode, data: res };
       document.getElementById('vrecap-result-title').textContent = res.title;
       document.getElementById('vrecap-result-subtitle').textContent = 'Kelas: ' + res.className + ' | Periode: ' + res.dateRange;
-      const t = res.totals;
+      const t = res.totals || {};
       document.getElementById('vrecap-result-badges').innerHTML =
-        '<span class="info-chip">Kasus: ' + t.cases + '</span>' +
-        '<span class="info-chip">RG: ' + t.RG + '</span>' +
-        '<span class="info-chip">SD: ' + t.SD + '</span>' +
-        '<span class="info-chip">BR: ' + t.BR + '</span>' +
-        '<span class="info-chip">SB: ' + t.SB + '</span>' +
-        '<span class="info-chip" style="color:var(--gold); font-weight:700;">Total Poin: ' + t.points + '</span>';
+        '<span class="info-chip">Kasus: ' + escapeHtml(t.cases || 0) + '</span>' +
+        '<span class="info-chip">RG: ' + escapeHtml(t.RG || 0) + '</span>' +
+        '<span class="info-chip">SD: ' + escapeHtml(t.SD || 0) + '</span>' +
+        '<span class="info-chip">BR: ' + escapeHtml(t.BR || 0) + '</span>' +
+        '<span class="info-chip">SB: ' + escapeHtml(t.SB || 0) + '</span>' +
+        '<span class="info-chip" style="color:var(--gold); font-weight:700;">Total Poin: ' + escapeHtml(t.points || 0) + '</span>';
 
       if (mode === 'student' || mode === 'daily') {
-        if (!res.logs.length) { wrap.innerHTML = '<p style="padding:12px; color:var(--text-muted);">Tidak ada catatan pelanggaran pada filter yang dipilih.</p>'; return; }
+        if (!res.logs || !res.logs.length) { wrap.innerHTML = '<p style="padding:12px; color:var(--text-muted);">Tidak ada catatan pelanggaran pada filter yang dipilih.</p>'; return; }
         let html = '<table class="data-table"><thead><tr><th>No</th><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Kode</th><th>Uraian Pelanggaran</th><th>Poin</th><th>Status Tindak Lanjut</th></tr></thead><tbody>';
         res.logs.forEach(function(r, i) {
-          html += '<tr><td>' + (i + 1) + '</td><td>' + r.date + '</td><td>' + r.full_name + '</td><td>' + r.class_name + '</td><td><strong>' + r.type_code + '</strong> (' + r.detail_code + ')</td><td>' + r.description + '</td><td style="text-align:center;"><strong>' + r.points + '</strong></td><td>' + r.follow_up_status + '</td></tr>';
+          html += '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(r.date) + '</td><td>' + escapeHtml(r.full_name) + '</td><td>' + escapeHtml(r.class_name) + '</td><td><strong>' + escapeHtml(r.type_code) + '</strong> (' + escapeHtml(r.detail_code) + ')</td><td>' + escapeHtml(r.description) + '</td><td style="text-align:center;"><strong>' + escapeHtml(r.points) + '</strong></td><td>' + escapeHtml(r.follow_up_status) + '</td></tr>';
         });
         wrap.innerHTML = html + '</tbody></table>';
       } else {
-        if (!res.summary.length) { wrap.innerHTML = '<p style="padding:12px; color:var(--text-muted);">Belum ada data siswa pada kelas yang dipilih.</p>'; return; }
+        if (!res.summary || !res.summary.length) { wrap.innerHTML = '<p style="padding:12px; color:var(--text-muted);">Belum ada data siswa pada kelas yang dipilih.</p>'; return; }
         let html = '<table class="data-table"><thead><tr><th>No</th><th>Nama Siswa</th><th>RG</th><th>SD</th><th>BR</th><th>SB</th><th>Kasus</th><th>Total Poin</th><th>Status Pembinaan</th></tr></thead><tbody>';
         res.summary.forEach(function(s, i) {
-          const warna = s.points === 0 ? '#4ade80' : (s.points < 25 ? '#facc15' : (s.points < 50 ? '#fb923c' : '#f87171'));
-          html += '<tr><td>' + (i + 1) + '</td><td>' + s.full_name + '</td><td>' + s.RG + '</td><td>' + s.SD + '</td><td>' + s.BR + '</td><td>' + s.SB + '</td><td>' + s.cases + '</td><td><strong>' + s.points + '</strong></td><td><strong style="color:' + warna + ';">' + s.status_pembinaan + '</strong></td></tr>';
+          const pts = Number(s.points) || 0;
+          const warna = pts === 0 ? '#4ade80' : (pts <= 15 ? '#86efac' : (pts <= 30 ? '#facc15' : (pts <= 50 ? '#fb923c' : '#f87171')));
+          html += '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(s.full_name) + '</td><td>' + escapeHtml(s.RG) + '</td><td>' + escapeHtml(s.SD) + '</td><td>' + escapeHtml(s.BR) + '</td><td>' + escapeHtml(s.SB) + '</td><td>' + escapeHtml(s.cases) + '</td><td><strong>' + escapeHtml(pts) + '</strong></td><td><strong style="color:' + warna + ';">' + escapeHtml(s.status_pembinaan) + '</strong></td></tr>';
         });
         wrap.innerHTML = html + '</tbody></table>';
       }
-    } catch (err) { wrap.innerHTML = '<p style="color:#fca5a5;">Error: ' + err.message + '</p>'; }
+    } catch (err) { wrap.innerHTML = '<p style="color:#fca5a5;">Error: ' + escapeHtml(err.message) + '</p>'; }
   }
 
   function exportViolRecapExcel() {
     if (!lastViolRecapData || !lastViolRecapData.data) return showToast('Tampilkan data rekap terlebih dahulu.', true);
     const mode = lastViolRecapData.mode, res = lastViolRecapData.data, t = res.totals || {}, lines = [];
-    lines.push(['"' + (res.title || 'Rekap Pelanggaran') + '"'].join(','));
-    lines.push(['"Kelas: ' + (res.className || '-') + '"', '"Periode: ' + (res.dateRange || '-') + '"'].join(','));
-    lines.push(['"Kasus: ' + (t.cases || 0) + '"', '"RG: ' + (t.RG || 0) + '"', '"SD: ' + (t.SD || 0) + '"', '"BR: ' + (t.BR || 0) + '"', '"SB: ' + (t.SB || 0) + '"', '"Total Poin: ' + (t.points || 0) + '"'].join(','));
+    lines.push([sanitizeCsvCell(res.title || 'Rekap Pelanggaran')].join(','));
+    lines.push([sanitizeCsvCell('Kelas: ' + (res.className || '-')), sanitizeCsvCell('Periode: ' + (res.dateRange || '-'))].join(','));
+    lines.push([sanitizeCsvCell('Kasus: ' + (t.cases || 0)), sanitizeCsvCell('RG: ' + (t.RG || 0)), sanitizeCsvCell('SD: ' + (t.SD || 0)), sanitizeCsvCell('BR: ' + (t.BR || 0)), sanitizeCsvCell('SB: ' + (t.SB || 0)), sanitizeCsvCell('Total Poin: ' + (t.points || 0))].join(','));
     lines.push('');
     if (mode === 'student' || mode === 'daily') {
       lines.push(['No','Tanggal','Nama Siswa','Kelas','Kategori','Kode','Uraian','Poin','Catatan','Tindak Lanjut'].join(','));
-      (res.logs || []).forEach(function(r, i) { lines.push([i+1, r.date, '"' + String(r.full_name||'').replace(/"/g,'""') + '"', '"' + String(r.class_name||'').replace(/"/g,'""') + '"', r.type_code, r.detail_code, '"' + String(r.description||'').replace(/"/g,'""') + '"', r.points, '"' + String(r.notes||'').replace(/"/g,'""') + '"', '"' + String(r.follow_up_status||'').replace(/"/g,'""') + '"'].join(',')); });
+      (res.logs || []).forEach(function(r, i) { lines.push([i+1, sanitizeCsvCell(r.date), sanitizeCsvCell(r.full_name), sanitizeCsvCell(r.class_name), sanitizeCsvCell(r.type_code), sanitizeCsvCell(r.detail_code), sanitizeCsvCell(r.description), Number(r.points) || 0, sanitizeCsvCell(r.notes || ''), sanitizeCsvCell(r.follow_up_status || '')].join(',')); });
     } else {
       lines.push(['No','Nama Siswa','RG','SD','BR','SB','Kasus','Total Poin','Status Pembinaan'].join(','));
-      (res.summary || []).forEach(function(s, i) { lines.push([i+1, '"' + String(s.full_name||'').replace(/"/g,'""') + '"', s.RG, s.SD, s.BR, s.SB, s.cases, s.points, '"' + String(s.status_pembinaan||'').replace(/"/g,'""') + '"'].join(',')); });
+      (res.summary || []).forEach(function(s, i) { lines.push([i+1, sanitizeCsvCell(s.full_name), s.RG || 0, s.SD || 0, s.BR || 0, s.SB || 0, s.cases || 0, s.points || 0, sanitizeCsvCell(s.status_pembinaan || '')].join(',')); });
     }
     const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = String(res.title || 'Rekap_Pelanggaran').replace(/[^a-zA-Z0-9_-]/g, '_') + '.csv'; a.click(); URL.revokeObjectURL(url);
-    showToast('✅ Rekap pelanggaran berhasil diexport ke Excel (.csv)!', false);
+    showToast('Rekap pelanggaran berhasil diexport ke Excel (.csv)!', false);
   }
 
   function exportViolRecapPdf() {
@@ -2359,15 +2527,15 @@ function pilihStatus(btn) {
     let head = '', rows = '';
     if (mode === 'student' || mode === 'daily') {
       head = '<tr><th>No</th><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Kode</th><th>Uraian</th><th>Poin</th><th>Tindak Lanjut</th></tr>';
-      rows = (res.logs || []).map(function(r, i) { return '<tr><td style="text-align:center;">' + (i+1) + '</td><td style="text-align:center; white-space:nowrap;">' + r.date + '</td><td>' + r.full_name + '</td><td style="text-align:center;">' + r.class_name + '</td><td style="text-align:center;">' + r.type_code + ' (' + r.detail_code + ')</td><td>' + r.description + '</td><td style="text-align:center;"><strong>' + r.points + '</strong></td><td>' + r.follow_up_status + '</td></tr>'; }).join('');
+      rows = (res.logs || []).map(function(r, i) { return '<tr><td style="text-align:center;">' + (i+1) + '</td><td style="text-align:center; white-space:nowrap;">' + escapeHtml(r.date) + '</td><td>' + escapeHtml(r.full_name) + '</td><td style="text-align:center;">' + escapeHtml(r.class_name) + '</td><td style="text-align:center;">' + escapeHtml(r.type_code) + ' (' + escapeHtml(r.detail_code) + ')</td><td>' + escapeHtml(r.description) + '</td><td style="text-align:center;"><strong>' + escapeHtml(r.points) + '</strong></td><td>' + escapeHtml(r.follow_up_status) + '</td></tr>'; }).join('');
     } else {
       head = '<tr><th>No</th><th>Nama Siswa</th><th>RG</th><th>SD</th><th>BR</th><th>SB</th><th>Kasus</th><th>Total Poin</th><th>Status Pembinaan</th></tr>';
-      rows = (res.summary || []).map(function(s, i) { return '<tr><td style="text-align:center;">' + (i+1) + '</td><td>' + s.full_name + '</td><td style="text-align:center;">' + s.RG + '</td><td style="text-align:center;">' + s.SD + '</td><td style="text-align:center;">' + s.BR + '</td><td style="text-align:center;">' + s.SB + '</td><td style="text-align:center;">' + s.cases + '</td><td style="text-align:center;"><strong>' + s.points + '</strong></td><td style="text-align:center;">' + s.status_pembinaan + '</td></tr>'; }).join('');
+      rows = (res.summary || []).map(function(s, i) { return '<tr><td style="text-align:center;">' + (i+1) + '</td><td>' + escapeHtml(s.full_name) + '</td><td style="text-align:center;">' + escapeHtml(s.RG) + '</td><td style="text-align:center;">' + escapeHtml(s.SD) + '</td><td style="text-align:center;">' + escapeHtml(s.BR) + '</td><td style="text-align:center;">' + escapeHtml(s.SB) + '</td><td style="text-align:center;">' + escapeHtml(s.cases) + '</td><td style="text-align:center;"><strong>' + escapeHtml(s.points) + '</strong></td><td style="text-align:center;">' + escapeHtml(s.status_pembinaan) + '</td></tr>'; }).join('');
     }
     const printWin = window.open('', '_blank', 'width=900,height=700');
     if (!printWin) return showToast('Popup diblokir browser. Izinkan popup untuk mencetak PDF.', true);
     const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-    printWin.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>' + (res.title || 'Rekap Pelanggaran') + '</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:11px;margin:0}.kop{text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px}.kop h2{margin:0;font-size:16px;text-transform:uppercase}.kop p{margin:2px 0 0;font-size:11px}.meta{margin-bottom:10px;display:flex;justify-content:space-between}.summary{margin-bottom:12px;padding:6px 10px;background:#f3f4f6;border:1px solid #d1d5db}table{width:100%;border-collapse:collapse;margin-bottom:24px}th,td{border:1px solid #333;padding:5px 6px}th{background:#e5e7eb}.ttd{width:100%;margin-top:24px;display:flex;justify-content:flex-end}.ttd-box{text-align:center;width:220px}</style></head><body><div class="kop"><h2>SMP Negeri Satu Atap 3 Sukasada</h2><p>Sistem Informasi Disiplin Siswa (SIDISIPLIN SPENTAP)</p></div><h3 style="text-align:center; margin:0 0 10px;">' + (res.title || 'Rekap Pelanggaran Siswa') + '</h3><div class="meta"><div><strong>Kelas:</strong> ' + (res.className || '-') + '</div><div><strong>Periode:</strong> ' + (res.dateRange || '-') + '</div></div><div class="summary"><strong>Ringkasan:</strong> Total Kasus: ' + (t.cases || 0) + ' | RG: ' + (t.RG || 0) + ' | SD: ' + (t.SD || 0) + ' | BR: ' + (t.BR || 0) + ' | SB: ' + (t.SB || 0) + ' | <strong>Total Poin: ' + (t.points || 0) + '</strong></div><table><thead>' + head + '</thead><tbody>' + rows + '</tbody></table><div class="ttd"><div class="ttd-box"><p>Sukasada, ' + todayStr + '<br>Guru BK / Kesiswaan,</p><br><br><br><p>_______________________</p></div></div><script>window.onload=function(){window.print()}<\/script></body></html>');
+    printWin.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>' + escapeHtml(res.title || 'Rekap Pelanggaran') + '</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:11px;margin:0}.kop{text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px}.kop h2{margin:0;font-size:16px;text-transform:uppercase}.kop p{margin:2px 0 0;font-size:11px}.meta{margin-bottom:10px;display:flex;justify-content:space-between}.summary{margin-bottom:12px;padding:6px 10px;background:#f3f4f6;border:1px solid #d1d5db}table{width:100%;border-collapse:collapse;margin-bottom:24px}th,td{border:1px solid #333;padding:5px 6px}th{background:#e5e7eb}.ttd{width:100%;margin-top:24px;display:flex;justify-content:flex-end}.ttd-box{text-align:center;width:220px}</style></head><body><div class="kop"><h2>SMP Negeri Satu Atap 3 Sukasada</h2><p>Sistem Informasi Disiplin Siswa (SIDISIPLIN SPENTAP)</p></div><h3 style="text-align:center; margin:0 0 10px;">' + escapeHtml(res.title || 'Rekap Pelanggaran Siswa') + '</h3><div class="meta"><div><strong>Kelas:</strong> ' + escapeHtml(res.className || '-') + '</div><div><strong>Periode:</strong> ' + escapeHtml(res.dateRange || '-') + '</div></div><div class="summary"><strong>Ringkasan:</strong> Total Kasus: ' + escapeHtml(t.cases || 0) + ' | RG: ' + escapeHtml(t.RG || 0) + ' | SD: ' + escapeHtml(t.SD || 0) + ' | BR: ' + escapeHtml(t.BR || 0) + ' | SB: ' + escapeHtml(t.SB || 0) + ' | <strong>Total Poin: ' + escapeHtml(t.points || 0) + '</strong></div><table><thead>' + head + '</thead><tbody>' + rows + '</tbody></table><div class="ttd"><div class="ttd-box"><p>Sukasada, ' + escapeHtml(todayStr) + '<br>Guru BK / Kesiswaan,</p><br><br><br><p>_______________________</p></div></div><script>window.onload=function(){window.print()}<\/script></body></html>');
     printWin.document.close();
   }
 
@@ -2422,7 +2590,7 @@ function pilihStatus(btn) {
 
   // === NUMBER COUNTER-UP ===
   function animateStatNumbers() {
-    document.querySelectorAll('.stat-card h2, .stat-card h3, .stat-value').forEach(function(el) {
+    document.querySelectorAll('.stat-card .value').forEach(function(el) {
       const raw = el.textContent.trim();
       const target = parseInt(raw.replace(/[^\d]/g, ''), 10);
       if (isNaN(target) || target <= 0 || el.dataset.counted === raw) return;
@@ -2436,7 +2604,7 @@ function pilihStatus(btn) {
       }, 28);
     });
   }
-  setInterval(animateStatNumbers, 1000);
+  setInterval(animateStatNumbers, 1200);
 
   // === 3D EXPLODED PIE CHART (HIGHCHARTS 3D) ===
   function render3DPieChart(containerId, dataItems) {
@@ -2539,11 +2707,11 @@ function pilihStatus(btn) {
         else if (parent) parent.insertBefore(toolbar, table);
       });
     }
-    setInterval(enhanceTables, 1200);
+    setInterval(enhanceTables, 1500);
     enhanceTables();
   })();
 
-  // === PEMUTAR MUSIK LATAR KHUSUS ADMIN ===
+  // === PEMUTAR MUSIK LATAR KHUSUS ADMIN (berdasarkan state role login) ===
   (function initAdminMusic() {
     const MUSIC_URL = 'https://raw.githubusercontent.com/imuliartana32/sidisiplin-v2/main/musik.mp3';
     const audio = document.createElement('audio');
@@ -2557,16 +2725,8 @@ function pilihStatus(btn) {
       else { audio.pause(); btn.innerHTML = '🔇 Musik Off'; btn.style.borderColor = '#a78bfa'; }
     });
     document.body.appendChild(btn);
-    function checkIsAdmin() {
-      const roleBadges = document.querySelectorAll('header *, nav *, .topbar *, .user-role, .badge');
-      for (let i = 0; i < roleBadges.length; i++) {
-        const el = roleBadges[i];
-        if (el.children.length === 0 && (el.textContent || '').trim().toUpperCase() === 'ADMIN') return true;
-      }
-      return false;
-    }
     setInterval(function() {
-      if (checkIsAdmin()) btn.style.display = 'inline-flex';
+      if (currentUserRole === 'ADMIN') btn.style.display = 'inline-flex';
       else { btn.style.display = 'none'; if (!audio.paused) { audio.pause(); audio.currentTime = 0; btn.innerHTML = '🔇 Musik Off'; btn.style.borderColor = '#a78bfa'; } }
     }, 1000);
   })();
@@ -2608,7 +2768,7 @@ function pilihStatus(btn) {
             if (!waRaw) return;
             const today = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
             const msg = 'Yth. Bapak/Ibu Orang Tua/Wali dari *' + studentName + '* (Kelas *' + className + '*),\n\nKami informasikan dari *SIDISIPLIN SMPN Satu Atap 3 Sukasada* bahwa pada hari ' + today + ', ananda tercatat *' + statusText + '*.\n\nMohon konfirmasi dan tindak lanjutnya. Terima kasih.';
-            window.open('https://wa.me/' + formatWaNumber(waRaw) + '?text=' + encodeURIComponent(msg), '_blank');
+            window.open('https://wa.me/' + formatWaNumber(waRaw) + '?text=' + encodeURIComponent(msg), '_blank', 'noopener,noreferrer');
           });
           cells[3].appendChild(btnWa);
         });
@@ -2684,10 +2844,11 @@ function pilihStatus(btn) {
     updateGreetingBanner();
   })();
 
-  // === FILTER KELAS OTOMATIS UNTUK DROPDOWN SISWA ===
+  // === FILTER KELAS OTOMATIS UNTUK DROPDOWN SISWA (tanpa duplikasi) ===
   (function initClassFilterForStudentSelects() {
+    const EXCLUDED_IDS = new Set(['recap-std-student', 'vrecap-std-student', 'vioStudent']);
     function attachFilter(selectEl) {
-      if (!selectEl || selectEl.dataset.hasClassFilter === 'true') return;
+      if (!selectEl || selectEl.dataset.hasClassFilter === 'true' || EXCLUDED_IDS.has(selectEl.id)) return;
       const originalOptions = Array.from(selectEl.options).map(function(opt) { return { value: opt.value, text: opt.text, selected: opt.selected }; });
       const classSet = new Set();
       originalOptions.forEach(function(opt) { const match = opt.text.match(/\(([^)]+)\)\s*$/); if (match && match[1]) classSet.add(match[1].trim()); });
@@ -2734,7 +2895,7 @@ function pilihStatus(btn) {
       const order = ['VIIA', 'VIIB', 'VIIIA', 'VIIIB', 'IXA', 'IXB'];
       const keys = Object.keys(perClass).sort(function(a, b) { const ia = order.indexOf(a), ib = order.indexOf(b); return (ia !== -1 && ib !== -1) ? ia - ib : ia !== -1 ? -1 : ib !== -1 ? 1 : a.localeCompare(b); });
       let html = '';
-      keys.forEach(function(cls) { const d = perClass[cls]; html += '<div class="sid-chip"><span class="sid-cls">' + cls + ':</span> <strong>' + d.total + '</strong> <span class="sid-sub">(<span class="sid-male">♂' + d.L + '</span> <span class="sid-female">♀' + d.P + '</span>)</span></div>'; });
+      keys.forEach(function(cls) { const d = perClass[cls]; html += '<div class="sid-chip"><span class="sid-cls">' + escapeHtml(cls) + ':</span> <strong>' + d.total + '</strong> <span class="sid-sub">(<span class="sid-male">♂' + d.L + '</span> <span class="sid-female">♀' + d.P + '</span>)</span></div>'; });
       return html + '<div class="sid-chip sid-chip-total"><span>Total: <strong>' + totalAll + '</strong></span><span class="sid-sep">•</span><span class="sid-male">♂ ' + totalL + '</span><span class="sid-sep">|</span><span class="sid-female">♀ ' + totalP + '</span></div>';
     }
     const style = document.createElement('style');
@@ -2779,43 +2940,6 @@ function pilihStatus(btn) {
     setInterval(check, 600);
     check();
   })();
-</script>
-  <script>
-  // === 1. Notifikasi Toast (pengganti alert) ===
-  function showToast(message, type = 'info', duration = 3000) {
-    let wrap = document.getElementById('spToastWrap');
-    if (!wrap) {
-      wrap = document.createElement('div');
-      wrap.id = 'spToastWrap';
-      document.body.appendChild(wrap);
-    }
-    const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
-    const toast = document.createElement('div');
-    toast.className = `sp-toast ${type}`;
-    toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
-    wrap.appendChild(toast);
-
-    setTimeout(() => {
-      toast.classList.add('hide');
-      setTimeout(() => toast.remove(), 300);
-    }, duration);
-  }
-
-  // === 2. Animated Counter untuk Angka Dashboard ===
-  function animateCount(el, target, duration = 700) {
-    const startTime = performance.now();
-    const isPercent = String(target).includes('%');
-    const numericTarget = parseFloat(String(target).replace(/[^\d.]/g, '')) || 0;
-
-    function update(now) {
-      const progress = Math.min((now - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
-      const value = Math.round(numericTarget * eased);
-      el.textContent = isPercent ? value + '%' : value;
-      if (progress < 1) requestAnimationFrame(update);
-    }
-    requestAnimationFrame(update);
-  }
 </script>
 </body>
 </html>
