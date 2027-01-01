@@ -1077,7 +1077,7 @@
   (async function loadLogos() {
     try {
       const logos = await callApi('getAppLogos');
-      if (logos && logos.aplikasi && /^https?:\/\//i.test(String(logos.aplikasi))) {
+      if (logos && logos.aplikasi && /^(https?:\/\/|data:image\/)/i.test(String(logos.aplikasi))) {
         const safeUrl = escapeHtml(logos.aplikasi);
         const loginEl = document.getElementById('loginLogoContainer');
         const sideEl = document.getElementById('sidebarLogoContainer');
@@ -1250,7 +1250,6 @@
     stopQrScanner();
     currentUserRole = '';
     localStorage.removeItem(SESSION_KEY);
-    if (typeof setupAdminMusic === 'function') setupAdminMusic('');
     document.getElementById('appShell').style.display = 'none';
     document.getElementById('loginView').style.display = 'flex';
     if (token) callApi('logoutUser', { token: token }).catch(function() {});
