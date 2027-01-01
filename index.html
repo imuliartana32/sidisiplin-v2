@@ -612,6 +612,119 @@
         </div>
       </section>
 
+      <!-- VIEW: REKAP PELANGGARAN SISWA (5 PANEL) -->
+      <section id="view-rekap-pelanggaran" class="view-section">
+        <div class="panel-card">
+          <div class="panel-title">⚠️ Rekap Pelanggaran Siswa</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px;">
+            <button type="button" class="btn-3d gold btn-vrecap-tab active" onclick="switchViolRecapTab('student', this)">1. Rekap Persiswa</button>
+            <button type="button" class="btn-3d btn-vrecap-tab" onclick="switchViolRecapTab('daily', this)">2. Rekap Harian</button>
+            <button type="button" class="btn-3d btn-vrecap-tab" onclick="switchViolRecapTab('weekly', this)">3. Rekap Mingguan</button>
+            <button type="button" class="btn-3d btn-vrecap-tab" onclick="switchViolRecapTab('monthly', this)">4. Rekap Bulanan</button>
+            <button type="button" class="btn-3d btn-vrecap-tab" onclick="switchViolRecapTab('semester', this)">5. Rekap Semester</button>
+          </div>
+          <!-- PANEL 1 -->
+          <div id="vrecap-panel-student" class="vrecap-panel">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Kelas</label>
+                <select id="vrecap-std-class" class="form-control" onchange="loadViolRecapStudentDropdown()"></select>
+              </div>
+              <div class="form-group">
+                <label>Nama Siswa</label>
+                <select id="vrecap-std-student" class="form-control"></select>
+              </div>
+              <div class="form-group" style="display:flex; align-items:flex-end;">
+                <button type="button" class="btn-3d gold" style="width:100%;" onclick="runViolationRecap('student')">🔍 Tampilkan</button>
+              </div>
+            </div>
+          </div>
+          <!-- PANEL 2 -->
+          <div id="vrecap-panel-daily" class="vrecap-panel" style="display:none;">
+            <div class="form-grid">
+              <div class="form-group"><label>Kelas</label><select id="vrecap-day-class" class="form-control"></select></div>
+              <div class="form-group"><label>Tanggal</label><select id="vrecap-day-date" class="form-control"></select></div>
+              <div class="form-group"><label>Bulan</label><select id="vrecap-day-month" class="form-control"></select></div>
+              <div class="form-group"><label>Tahun</label><select id="vrecap-day-year" class="form-control"></select></div>
+              <div class="form-group" style="display:flex; align-items:flex-end;">
+                <button type="button" class="btn-3d gold" style="width:100%;" onclick="runViolationRecap('daily')">🔍 Tampilkan</button>
+              </div>
+            </div>
+          </div>
+          <!-- PANEL 3 -->
+          <div id="vrecap-panel-weekly" class="vrecap-panel" style="display:none;">
+            <div class="form-grid">
+              <div class="form-group"><label>Kelas</label><select id="vrecap-wk-class" class="form-control"></select></div>
+              <div class="form-group">
+                <label>Minggu Pada Bulan</label>
+                <select id="vrecap-wk-week" class="form-control">
+                  <option value="1">Minggu ke-1 (Tgl 1–7)</option>
+                  <option value="2">Minggu ke-2 (Tgl 8–14)</option>
+                  <option value="3">Minggu ke-3 (Tgl 15–21)</option>
+                  <option value="4">Minggu ke-4 (Tgl 22–28)</option>
+                  <option value="5">Minggu ke-5 (Tgl 29–akhir)</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Bulan</label><select id="vrecap-wk-month" class="form-control"></select></div>
+              <div class="form-group"><label>Tahun</label><select id="vrecap-wk-year" class="form-control"></select></div>
+              <div class="form-group" style="display:flex; align-items:flex-end;">
+                <button type="button" class="btn-3d gold" style="width:100%;" onclick="runViolationRecap('weekly')">🔍 Tampilkan</button>
+              </div>
+            </div>
+          </div>
+          <!-- PANEL 4 -->
+          <div id="vrecap-panel-monthly" class="vrecap-panel" style="display:none;">
+            <div class="form-grid">
+              <div class="form-group"><label>Kelas</label><select id="vrecap-mo-class" class="form-control"></select></div>
+              <div class="form-group"><label>Bulan</label><select id="vrecap-mo-month" class="form-control"></select></div>
+              <div class="form-group"><label>Tahun</label><select id="vrecap-mo-year" class="form-control"></select></div>
+              <div class="form-group" style="display:flex; align-items:flex-end;">
+                <button type="button" class="btn-3d gold" style="width:100%;" onclick="runViolationRecap('monthly')">🔍 Tampilkan</button>
+              </div>
+            </div>
+          </div>
+          <!-- PANEL 5 -->
+          <div id="vrecap-panel-semester" class="vrecap-panel" style="display:none;">
+            <div class="form-grid">
+              <div class="form-group"><label>Kelas</label><select id="vrecap-sem-class" class="form-control"></select></div>
+              <div class="form-group">
+                <label>Semester</label>
+                <select id="vrecap-sem-semester" class="form-control">
+                  <option value="Ganjil">Semester Ganjil (Jul–Des)</option>
+                  <option value="Genap">Semester Genap (Jan–Jun)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Tahun Pelajaran</label>
+                <select id="vrecap-sem-year" class="form-control">
+                  <option value="2026/2027">2026/2027</option>
+                  <option value="2027/2028">2027/2028</option>
+                  <option value="2028/2029">2028/2029</option>
+                </select>
+              </div>
+              <div class="form-group" style="display:flex; align-items:flex-end;">
+                <button type="button" class="btn-3d gold" style="width:100%;" onclick="runViolationRecap('semester')">🔍 Tampilkan</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- AREA HASIL REKAP PELANGGARAN -->
+        <div id="vrecap-result-area" class="panel-card" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <div>
+              <h3 id="vrecap-result-title" style="margin:0; color:var(--gold);">Hasil Rekap Pelanggaran</h3>
+              <small id="vrecap-result-subtitle" style="color:var(--text-muted);"></small>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              <div id="vrecap-result-badges" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+              <button type="button" class="btn-3d" style="padding:6px 12px; font-size:0.78rem;" onclick="exportViolRecapExcel()">📊 Export Excel</button>
+              <button type="button" class="btn-3d gold" style="padding:6px 12px; font-size:0.78rem;" onclick="exportViolRecapPdf()">🖨️ Cetak / PDF</button>
+            </div>
+          </div>
+          <div id="vrecap-result-table-wrap" class="table-wrap"></div>
+        </div>
+      </section>
+
       <!-- VIEW: PELANGGARAN -->
       <section id="view-violations" class="view-section">
         <div class="panel-card">
@@ -1058,6 +1171,7 @@
     if (btnEl) btnEl.classList.add('active');
     document.getElementById('sidebar').classList.remove('open');
     if (viewId === 'rekap-presensi') initRecapFilters();
+    if (viewId === 'rekap-pelanggaran') initViolRecapFilters();
     if (viewId === 'violations') loadViolationsHistory();
     if (viewId === 'agenda') loadAgendas();
     if (viewId === 'admin') loadAuditLogs();
@@ -1070,6 +1184,7 @@
     { id: 'attendance', label: 'Presensi Siswa', icon: '<i class="fa-solid fa-square-check" style="width:18px;text-align:center;"></i>', perm: 'ATTENDANCE_MANAGE' },
     { id: 'rekap-presensi', label: 'Rekap Presensi Siswa', icon: '<i class="fa-solid fa-chart-column" style="width:18px;text-align:center;"></i>', perm: 'ATTENDANCE_VIEW' },
     { id: 'violations', label: 'Pelanggaran', icon: '<i class="fa-solid fa-triangle-exclamation" style="width:18px;text-align:center;"></i>', perm: 'VIOLATIONS_MANAGE' },
+    { id: 'rekap-pelanggaran', label: 'Rekap Pelanggaran Siswa', icon: '<i class="fa-solid fa-chart-pie" style="width:18px;text-align:center;"></i>', perm: 'VIOLATIONS_MANAGE' },
     { id: 'profile', label: 'Profil & PDF', icon: '<i class="fa-solid fa-user" style="width:18px;text-align:center;"></i>', perm: 'STUDENTS_VIEW' },
     { id: 'bk', label: 'Guru BK', icon: '<i class="fa-solid fa-chalkboard-user" style="width:18px;text-align:center;"></i>', perm: 'BK_MANAGE' },
     { id: 'kesiswaan', label: 'Kesiswaan', icon: '<i class="fa-solid fa-building-columns" style="width:18px;text-align:center;"></i>', perm: 'KESISWAAN_MANAGE' },
@@ -2119,6 +2234,141 @@ function pilihStatus(btn) {
       showToast(res.message, !res.success);
       if (res.success) { loadViolationsHistory(); loadDashboard(getToken()); }
     } catch (err) { showToast(err.message, true); }
+  }
+
+  // === REKAP PELANGGARAN SISWA (5 PANEL) ===
+  let lastViolRecapData = null;
+
+  function initViolRecapFilters() {
+    const now = new Date();
+    const curDay = now.getDate(), curMonth = now.getMonth() + 1, curYear = now.getFullYear();
+    const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const daySel = document.getElementById('vrecap-day-date');
+    if (daySel && daySel.options.length === 0) {
+      for (let d = 1; d <= 31; d++) daySel.add(new Option(String(d).padStart(2, '0'), d, d === curDay, d === curDay));
+    }
+    ['vrecap-day-month', 'vrecap-wk-month', 'vrecap-mo-month'].forEach(function(id) {
+      const sel = document.getElementById(id);
+      if (sel && sel.options.length === 0) months.forEach(function(name, idx) { const val = idx + 1; sel.add(new Option(name, val, val === curMonth, val === curMonth)); });
+    });
+    ['vrecap-day-year', 'vrecap-wk-year', 'vrecap-mo-year'].forEach(function(id) {
+      const sel = document.getElementById(id);
+      if (sel && sel.options.length === 0) [2026, 2027, 2028, 2029].forEach(function(y) { sel.add(new Option(y, y, y === curYear, y === curYear)); });
+    });
+    const classes = masterData.classes || [];
+    ['vrecap-std-class', 'vrecap-day-class', 'vrecap-wk-class', 'vrecap-mo-class', 'vrecap-sem-class'].forEach(function(tid) {
+      const tSel = document.getElementById(tid);
+      if (tSel && classes.length > 0) {
+        const prevVal = tSel.value;
+        tSel.innerHTML = classes.map(function(c) { return '<option value="' + c.class_id + '">' + c.class_name + '</option>'; }).join('');
+        if (prevVal) tSel.value = prevVal;
+      }
+    });
+    loadViolRecapStudentDropdown();
+  }
+
+  function loadViolRecapStudentDropdown() {
+    const cid = document.getElementById('vrecap-std-class')?.value || '';
+    const sSel = document.getElementById('vrecap-std-student');
+    if (!sSel) return;
+    const list = (masterData.students || []).filter(function(s) { return String(s.class_id || '').trim() === String(cid).trim(); });
+    if (!list.length) { sSel.innerHTML = '<option value="">Tidak ada siswa di kelas ini</option>'; return; }
+    sSel.innerHTML = list.map(function(s) { return '<option value="' + s.student_id + '">' + s.full_name + '</option>'; }).join('');
+  }
+
+  function switchViolRecapTab(mode, btn) {
+    initViolRecapFilters();
+    document.querySelectorAll('.btn-vrecap-tab').forEach(function(b) { b.classList.remove('active', 'gold'); });
+    if (btn) btn.classList.add('active', 'gold');
+    document.querySelectorAll('.vrecap-panel').forEach(function(p) { p.style.display = 'none'; });
+    const target = document.getElementById('vrecap-panel-' + mode);
+    if (target) target.style.display = 'block';
+    document.getElementById('vrecap-result-area').style.display = 'none';
+  }
+
+  async function runViolationRecap(mode) {
+    const params = { mode: mode };
+    if (mode === 'student') { params.class_id = document.getElementById('vrecap-std-class').value; params.student_id = document.getElementById('vrecap-std-student').value; }
+    else if (mode === 'daily') { params.class_id = document.getElementById('vrecap-day-class').value; params.day = document.getElementById('vrecap-day-date').value; params.month = document.getElementById('vrecap-day-month').value; params.year = document.getElementById('vrecap-day-year').value; }
+    else if (mode === 'weekly') { params.class_id = document.getElementById('vrecap-wk-class').value; params.week = document.getElementById('vrecap-wk-week').value; params.month = document.getElementById('vrecap-wk-month').value; params.year = document.getElementById('vrecap-wk-year').value; }
+    else if (mode === 'monthly') { params.class_id = document.getElementById('vrecap-mo-class').value; params.month = document.getElementById('vrecap-mo-month').value; params.year = document.getElementById('vrecap-mo-year').value; }
+    else if (mode === 'semester') { params.class_id = document.getElementById('vrecap-sem-class').value; params.semester = document.getElementById('vrecap-sem-semester').value; params.academic_year = document.getElementById('vrecap-sem-year').value; }
+
+    const area = document.getElementById('vrecap-result-area');
+    const wrap = document.getElementById('vrecap-result-table-wrap');
+    area.style.display = 'block';
+    wrap.innerHTML = '<p style="padding:12px; color:var(--text-muted);">⏳ Memuat rekap pelanggaran...</p>';
+
+    try {
+      const res = await callApi('getViolationRecap', { token: getToken(), params: params });
+      if (!res || !res.success) { wrap.innerHTML = '<p style="color:#fca5a5;">' + ((res && res.message) || 'Gagal memuat rekap.') + '</p>'; return; }
+      lastViolRecapData = { mode: mode, data: res };
+      document.getElementById('vrecap-result-title').textContent = res.title;
+      document.getElementById('vrecap-result-subtitle').textContent = 'Kelas: ' + res.className + ' | Periode: ' + res.dateRange;
+      const t = res.totals;
+      document.getElementById('vrecap-result-badges').innerHTML =
+        '<span class="info-chip">Kasus: ' + t.cases + '</span>' +
+        '<span class="info-chip">RG: ' + t.RG + '</span>' +
+        '<span class="info-chip">SD: ' + t.SD + '</span>' +
+        '<span class="info-chip">BR: ' + t.BR + '</span>' +
+        '<span class="info-chip">SB: ' + t.SB + '</span>' +
+        '<span class="info-chip" style="color:var(--gold); font-weight:700;">Total Poin: ' + t.points + '</span>';
+
+      if (mode === 'student' || mode === 'daily') {
+        if (!res.logs.length) { wrap.innerHTML = '<p style="padding:12px; color:var(--text-muted);">Tidak ada catatan pelanggaran pada filter yang dipilih.</p>'; return; }
+        let html = '<table class="data-table"><thead><tr><th>No</th><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Kode</th><th>Uraian Pelanggaran</th><th>Poin</th><th>Status Tindak Lanjut</th></tr></thead><tbody>';
+        res.logs.forEach(function(r, i) {
+          html += '<tr><td>' + (i + 1) + '</td><td>' + r.date + '</td><td>' + r.full_name + '</td><td>' + r.class_name + '</td><td><strong>' + r.type_code + '</strong> (' + r.detail_code + ')</td><td>' + r.description + '</td><td style="text-align:center;"><strong>' + r.points + '</strong></td><td>' + r.follow_up_status + '</td></tr>';
+        });
+        wrap.innerHTML = html + '</tbody></table>';
+      } else {
+        if (!res.summary.length) { wrap.innerHTML = '<p style="padding:12px; color:var(--text-muted);">Belum ada data siswa pada kelas yang dipilih.</p>'; return; }
+        let html = '<table class="data-table"><thead><tr><th>No</th><th>Nama Siswa</th><th>RG</th><th>SD</th><th>BR</th><th>SB</th><th>Kasus</th><th>Total Poin</th><th>Status Pembinaan</th></tr></thead><tbody>';
+        res.summary.forEach(function(s, i) {
+          const warna = s.points === 0 ? '#4ade80' : (s.points < 25 ? '#facc15' : (s.points < 50 ? '#fb923c' : '#f87171'));
+          html += '<tr><td>' + (i + 1) + '</td><td>' + s.full_name + '</td><td>' + s.RG + '</td><td>' + s.SD + '</td><td>' + s.BR + '</td><td>' + s.SB + '</td><td>' + s.cases + '</td><td><strong>' + s.points + '</strong></td><td><strong style="color:' + warna + ';">' + s.status_pembinaan + '</strong></td></tr>';
+        });
+        wrap.innerHTML = html + '</tbody></table>';
+      }
+    } catch (err) { wrap.innerHTML = '<p style="color:#fca5a5;">Error: ' + err.message + '</p>'; }
+  }
+
+  function exportViolRecapExcel() {
+    if (!lastViolRecapData || !lastViolRecapData.data) return showToast('Tampilkan data rekap terlebih dahulu.', true);
+    const mode = lastViolRecapData.mode, res = lastViolRecapData.data, t = res.totals || {}, lines = [];
+    lines.push(['"' + (res.title || 'Rekap Pelanggaran') + '"'].join(','));
+    lines.push(['"Kelas: ' + (res.className || '-') + '"', '"Periode: ' + (res.dateRange || '-') + '"'].join(','));
+    lines.push(['"Kasus: ' + (t.cases || 0) + '"', '"RG: ' + (t.RG || 0) + '"', '"SD: ' + (t.SD || 0) + '"', '"BR: ' + (t.BR || 0) + '"', '"SB: ' + (t.SB || 0) + '"', '"Total Poin: ' + (t.points || 0) + '"'].join(','));
+    lines.push('');
+    if (mode === 'student' || mode === 'daily') {
+      lines.push(['No','Tanggal','Nama Siswa','Kelas','Kategori','Kode','Uraian','Poin','Catatan','Tindak Lanjut'].join(','));
+      (res.logs || []).forEach(function(r, i) { lines.push([i+1, r.date, '"' + String(r.full_name||'').replace(/"/g,'""') + '"', '"' + String(r.class_name||'').replace(/"/g,'""') + '"', r.type_code, r.detail_code, '"' + String(r.description||'').replace(/"/g,'""') + '"', r.points, '"' + String(r.notes||'').replace(/"/g,'""') + '"', '"' + String(r.follow_up_status||'').replace(/"/g,'""') + '"'].join(',')); });
+    } else {
+      lines.push(['No','Nama Siswa','RG','SD','BR','SB','Kasus','Total Poin','Status Pembinaan'].join(','));
+      (res.summary || []).forEach(function(s, i) { lines.push([i+1, '"' + String(s.full_name||'').replace(/"/g,'""') + '"', s.RG, s.SD, s.BR, s.SB, s.cases, s.points, '"' + String(s.status_pembinaan||'').replace(/"/g,'""') + '"'].join(',')); });
+    }
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = String(res.title || 'Rekap_Pelanggaran').replace(/[^a-zA-Z0-9_-]/g, '_') + '.csv'; a.click(); URL.revokeObjectURL(url);
+    showToast('✅ Rekap pelanggaran berhasil diexport ke Excel (.csv)!', false);
+  }
+
+  function exportViolRecapPdf() {
+    if (!lastViolRecapData || !lastViolRecapData.data) return showToast('Tampilkan data rekap terlebih dahulu.', true);
+    const mode = lastViolRecapData.mode, res = lastViolRecapData.data, t = res.totals || {};
+    let head = '', rows = '';
+    if (mode === 'student' || mode === 'daily') {
+      head = '<tr><th>No</th><th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th><th>Kode</th><th>Uraian</th><th>Poin</th><th>Tindak Lanjut</th></tr>';
+      rows = (res.logs || []).map(function(r, i) { return '<tr><td style="text-align:center;">' + (i+1) + '</td><td style="text-align:center; white-space:nowrap;">' + r.date + '</td><td>' + r.full_name + '</td><td style="text-align:center;">' + r.class_name + '</td><td style="text-align:center;">' + r.type_code + ' (' + r.detail_code + ')</td><td>' + r.description + '</td><td style="text-align:center;"><strong>' + r.points + '</strong></td><td>' + r.follow_up_status + '</td></tr>'; }).join('');
+    } else {
+      head = '<tr><th>No</th><th>Nama Siswa</th><th>RG</th><th>SD</th><th>BR</th><th>SB</th><th>Kasus</th><th>Total Poin</th><th>Status Pembinaan</th></tr>';
+      rows = (res.summary || []).map(function(s, i) { return '<tr><td style="text-align:center;">' + (i+1) + '</td><td>' + s.full_name + '</td><td style="text-align:center;">' + s.RG + '</td><td style="text-align:center;">' + s.SD + '</td><td style="text-align:center;">' + s.BR + '</td><td style="text-align:center;">' + s.SB + '</td><td style="text-align:center;">' + s.cases + '</td><td style="text-align:center;"><strong>' + s.points + '</strong></td><td style="text-align:center;">' + s.status_pembinaan + '</td></tr>'; }).join('');
+    }
+    const printWin = window.open('', '_blank', 'width=900,height=700');
+    if (!printWin) return showToast('Popup diblokir browser. Izinkan popup untuk mencetak PDF.', true);
+    const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    printWin.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>' + (res.title || 'Rekap Pelanggaran') + '</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#111;font-size:11px;margin:0}.kop{text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:14px}.kop h2{margin:0;font-size:16px;text-transform:uppercase}.kop p{margin:2px 0 0;font-size:11px}.meta{margin-bottom:10px;display:flex;justify-content:space-between}.summary{margin-bottom:12px;padding:6px 10px;background:#f3f4f6;border:1px solid #d1d5db}table{width:100%;border-collapse:collapse;margin-bottom:24px}th,td{border:1px solid #333;padding:5px 6px}th{background:#e5e7eb}.ttd{width:100%;margin-top:24px;display:flex;justify-content:flex-end}.ttd-box{text-align:center;width:220px}</style></head><body><div class="kop"><h2>SMP Negeri Satu Atap 3 Sukasada</h2><p>Sistem Informasi Disiplin Siswa (SIDISIPLIN SPENTAP)</p></div><h3 style="text-align:center; margin:0 0 10px;">' + (res.title || 'Rekap Pelanggaran Siswa') + '</h3><div class="meta"><div><strong>Kelas:</strong> ' + (res.className || '-') + '</div><div><strong>Periode:</strong> ' + (res.dateRange || '-') + '</div></div><div class="summary"><strong>Ringkasan:</strong> Total Kasus: ' + (t.cases || 0) + ' | RG: ' + (t.RG || 0) + ' | SD: ' + (t.SD || 0) + ' | BR: ' + (t.BR || 0) + ' | SB: ' + (t.SB || 0) + ' | <strong>Total Poin: ' + (t.points || 0) + '</strong></div><table><thead>' + head + '</thead><tbody>' + rows + '</tbody></table><div class="ttd"><div class="ttd-box"><p>Sukasada, ' + todayStr + '<br>Guru BK / Kesiswaan,</p><br><br><br><p>_______________________</p></div></div><script>window.onload=function(){window.print()}<\/script></body></html>');
+    printWin.document.close();
   }
 
   (function autoResumeSession() {
