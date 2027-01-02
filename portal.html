@@ -5,6 +5,90 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Siswa & Orang Tua — SIDISIPLIN SPENTAP</title>
   <style>
+/* === 1. POSISI KARTU PAS DI TENGAH LAYAR === */
+body {
+  min-height: 100vh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.portal-split-card {
+  margin: auto !important;
+}
+
+/* === 2. ANIMASI ILUSTRASI + SINAR EMAS REDUP + LINGKARAN KILATAN === */
+.portal-illus-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 22px;
+}
+
+.portal-illus-wrap img {
+  position: relative;
+  z-index: 2;
+  max-width: 260px;
+  width: 100%;
+  height: auto;
+  margin-bottom: 0;
+  /* Sinar emas redup (tidak terlalu terang) */
+  filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.28))
+          drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
+  animation: portalFloat 4s ease-in-out infinite;
+}
+
+/* Kilatan lingkaran emas kuning di bawah ilustrasi */
+.gold-ring {
+  position: relative;
+  z-index: 1;
+  width: 190px;
+  height: 36px;
+  margin-top: -18px;
+  border-radius: 50%;
+  border: 2px solid rgba(251, 191, 36, 0.55);
+  background: radial-gradient(ellipse at center, rgba(251, 191, 36, 0.28) 0%, rgba(251, 191, 36, 0.06) 55%, transparent 75%);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.32), inset 0 0 10px rgba(251, 191, 36, 0.22);
+  animation: goldRingPulse 3.2s ease-in-out infinite;
+}
+
+@keyframes portalFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes goldRingPulse {
+  0%, 100% {
+    transform: scaleX(1) scaleY(1);
+    opacity: 0.65;
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.25), inset 0 0 8px rgba(251, 191, 36, 0.18);
+  }
+  50% {
+    transform: scaleX(1.06) scaleY(1.08);
+    opacity: 1;
+    box-shadow: 0 0 24px rgba(251, 191, 36, 0.48), inset 0 0 14px rgba(251, 191, 36, 0.35);
+  }
+}
+
+/* Responsif HP */
+@media (max-width: 768px) {
+  .portal-illus-wrap img {
+    max-width: 170px;
+  }
+  .gold-ring {
+    width: 130px;
+    height: 26px;
+    margin-top: -12px;
+  }
+}
   /* === SPLIT CARD LOGIN PORTAL === */
 .portal-split-card {
   display: flex;
@@ -341,7 +425,7 @@ input:focus {
 /* === MASKOT KIRI & KANAN: MENGAMBANG + GLOW EMAS === */
 .mascot {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(50% - 140px); /* sejajarkan tingginya dengan tengah kartu login */
   width: 210px;
   max-width: 15vw;
   height: auto;
@@ -353,11 +437,11 @@ input:focus {
 }
 
 .mascot-left {
-  left: 24px;
+  left: calc(50% - 620px); /* makin kecil angkanya, makin dekat ke kartu */
 }
 
 .mascot-right {
-  right: 24px;
+  right: calc(50% - 620px);
   /* jeda waktu agar gerakan kiri & kanan tidak kaku/barengan */
   animation-delay: -2.2s;
 }
@@ -458,7 +542,10 @@ input:focus {
     <div id="loginView" class="portal-split-card">
       <!-- SISI KIRI: GAMBAR / ILUSTRASI -->
       <div class="portal-split-left">
-        <img src="ilustrasi-portal.png" alt="Ilustrasi Portal SIDISIPLIN">
+        <div class="portal-illus-wrap">
+          <img src="ilustrasi-portal.png" alt="Ilustrasi Portal SIDISIPLIN">
+          <div class="gold-ring"></div>
+        </div>
         <h3>Sistem Informasi Disiplin Siswa</h3>
         <p>SMP Negeri Satu Atap 3 Sukasada</p>
       </div>
