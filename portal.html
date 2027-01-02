@@ -5,6 +5,81 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Siswa & Orang Tua — SIDISIPLIN SPENTAP</title>
   <style>
+  /* === SPLIT CARD LOGIN PORTAL === */
+.portal-split-card {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  max-width: 820px;
+  min-height: 440px;
+  background: rgba(24, 21, 56, 0.88);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+}
+
+.portal-split-left {
+  flex: 1;
+  background: rgba(16, 15, 44, 0.55);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 28px;
+  text-align: center;
+}
+
+.portal-split-left img {
+  max-width: 260px;
+  width: 100%;
+  height: auto;
+  margin-bottom: 18px;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.35));
+}
+
+.portal-split-left h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.portal-split-left p {
+  margin: 0;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.portal-split-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 36px 34px;
+}
+
+/* Responsif untuk layar HP */
+@media (max-width: 768px) {
+  .portal-split-card {
+    flex-direction: column;
+    max-width: 420px;
+  }
+  .portal-split-left {
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 24px 20px 18px;
+  }
+  .portal-split-left img {
+    max-width: 170px;
+    margin-bottom: 10px;
+  }
+  .portal-split-right {
+    padding: 24px 22px 28px;
+  }
+}
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
