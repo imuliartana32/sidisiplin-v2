@@ -1272,14 +1272,19 @@
     if (viewId === 'dashboard') loadDashboard(getToken());
   }
 
-  function buildMenu(permissions) {
+function buildMenu(permissions) {
+    const currentRole = String(
+      (typeof currentUser !== 'undefined' && currentUser && currentUser.role) ||
+      (document.getElementById('userRoleBadge') ? document.getElementById('userRoleBadge').textContent : '')
+    ).trim().toUpperCase();
+
     const items = [
       { id: 'dashboard', label: 'Dashboard', icon: '<i class="fa-solid fa-house" style="width:18px;text-align:center;"></i>', perm: 'DASHBOARD_VIEW', active: true },
       { id: 'attendance', label: 'Presensi Siswa', icon: '<i class="fa-solid fa-square-check" style="width:18px;text-align:center;"></i>', perm: 'ATTENDANCE_MANAGE' },
       { id: 'rekap-presensi', label: 'Rekap Presensi Siswa', icon: '<i class="fa-solid fa-chart-column" style="width:18px;text-align:center;"></i>', perm: 'ATTENDANCE_VIEW' },
       { id: 'violations', label: 'Pelanggaran', icon: '<i class="fa-solid fa-triangle-exclamation" style="width:18px;text-align:center;"></i>', perm: 'VIOLATIONS_MANAGE' },
-      { id: 'rekap-pelanggaran', label: 'Rekap Pelanggaran Siswa', icon: '<i class="fa-solid fa-chart-pie" style="width:18px;text-align:center;"></i>', perm: 'VIOLATIONS_MANAGE' },
-      { id: 'profile', label: 'Profil & PDF', icon: '<i class="fa-solid fa-user" style="width:18px;text-align:center;"></i>', perm: 'STUDENTS_VIEW' },
+      { id: 'rekap-pelanggaran', label: 'Rekap Pelanggaran Siswa', icon: '<i class="fa-solid fa-chart-pie" style="width:18px;text-align:center;"></i>', perm: 'VIOLATIONS_MANAGE', excludeRoles: ['OSIS'] },
+      { id: 'profile', label: 'Profil & PDF', icon: '<i class="fa-solid fa-user" style="width:18px;text-align:center;"></i>', perm: 'STUDENTS_VIEW', excludeRoles: ['OSIS'] },
       { id: 'bk', label: 'Guru BK', icon: '<i class="fa-solid fa-chalkboard-user" style="width:18px;text-align:center;"></i>', perm: 'BK_MANAGE' },
       { id: 'kesiswaan', label: 'Kesiswaan', icon: '<i class="fa-solid fa-building-columns" style="width:18px;text-align:center;"></i>', perm: 'KESISWAAN_MANAGE' },
       { id: 'whatsapp', label: 'WhatsApp Ortu', icon: '<i class="fa-brands fa-whatsapp" style="width:18px;text-align:center;"></i>', perm: 'WA_SEND' },
@@ -1288,7 +1293,9 @@
       { id: 'kartu-qr', label: 'Cetak Kartu QR', icon: '<i class="fa-solid fa-id-card" style="width:18px;text-align:center;"></i>', perm: 'STUDENTS_MANAGE', href: 'kartu.html' },
       { id: 'master-vio', label: 'Master Pelanggaran', icon: '<i class="fa-solid fa-sliders" style="width:18px;text-align:center;"></i>', perm: 'USERS_MANAGE' },
       { id: 'admin', label: 'Admin & Backup', icon: '<i class="fa-solid fa-shield-halved" style="width:18px;text-align:center;"></i>', perm: 'USERS_MANAGE' }
-    ];
+    ].filter(function(item) {
+      return !(item.excludeRoles && item.excludeRoles.includes(currentRole));
+    });
     const ul = document.getElementById('navMenu');
     ul.innerHTML = '';
     items.forEach(function(item) {
