@@ -454,31 +454,40 @@ input:focus {
 <body>
   <div class="container">
 
-    <!-- FORM LOGIN -->
-    <div id="loginView" class="card login-box">
-      <div class="login-logos">
-        <img id="loginLogoSekolah" src="" alt="Logo Sekolah" style="display:none;">
-        <img id="loginLogoApp" src="" alt="Logo Aplikasi" style="display:none;">
+<!-- FORM LOGIN -->
+    <div id="loginView" class="portal-split-card">
+      <!-- SISI KIRI: GAMBAR / ILUSTRASI -->
+      <div class="portal-split-left">
+        <img src="GANTI_DENGAN_SRC_GAMBAR_DARI_INDEX" alt="Ilustrasi SIDISIPLIN SPENTAP">
+        <h3>Sistem Informasi Disiplin Siswa</h3>
+        <p>SMP Negeri Satu Atap 3 Sukasada</p>
       </div>
-      <div class="login-title">Portal Siswa & Orang Tua</div>
-      <div class="login-sub">SIDISIPLIN SPENTAP — SMPN Satu Atap 3 Sukasada</div>
 
-      <div class="field">
-        <label for="inpNis">Username (NIS)</label>
-        <input type="text" id="inpNis" placeholder="Masukkan NIS siswa">
-      </div>
-      <div class="field">
-        <label for="inpNisn">Password (NISN)</label>
-        <input type="password" id="inpNisn" placeholder="Masukkan NISN siswa">
-      </div>
-      <button class="btn btn-primary" onclick="doLogin()">🔍 Lihat Rekap Disiplin</button>
-      <div id="errBox" class="err-msg"></div>
+      <!-- SISI KANAN: FORM LOGIN PORTAL -->
+      <div class="portal-split-right">
+        <div class="login-logos">
+          <img id="loginLogoSekolah" src="" alt="Logo Sekolah" style="display:none;">
+          <img id="loginLogoApp" src="" alt="Logo Aplikasi" style="display:none;">
+        </div>
+        <div class="login-title">Portal Siswa & Orang Tua</div>
+        <div class="login-sub">SIDISIPLIN SPENTAP — SMPN Satu Atap 3 Sukasada</div>
 
-      <div style="margin-top:16px;">
-      <a id="backHomeLink" href="#" target="_top" style="font-size:0.82rem; color:#c4b5fd; text-decoration:none;">← Kembali ke Halaman Utama</a>
+        <div class="field">
+          <label for="inpNis">Username (NIS)</label>
+          <input type="text" id="inpNis" placeholder="Masukkan NIS siswa">
+        </div>
+        <div class="field">
+          <label for="inpNisn">Password (NISN)</label>
+          <input type="password" id="inpNisn" placeholder="Masukkan NISN siswa">
+        </div>
+        <button class="btn btn-primary" onclick="doLogin()">🔍 Lihat Rekap Disiplin</button>
+        <div id="errBox" class="err-msg"></div>
+
+        <div style="margin-top:16px;">
+          <a id="backHomeLink" href="#" target="_top" style="font-size:0.82rem; color:#c4b5fd; text-decoration:none;">← Kembali ke Halaman Utama</a>
+        </div>
       </div>
     </div>
-
     <!-- HASIL LAPORAN -->
     <div id="reportView" style="display:none;">
       <div class="action-bar no-print">
